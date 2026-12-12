@@ -61,7 +61,7 @@ for g, hw in c.execute(q):
     if not g: continue
     for pts in parse(g):
         if len(pts) > 1: ways.append(([(round(x, 6), round(y, 6)) for x, y in pts], hw))
-log('ways', len(ways))
+log('ways', len(ways), 'construction/proposed:', sum(1 for _, h in ways if h in PLANNED_ONLY))
 
 # ---- graph: nodes are shared or end points; each edge keeps its point list
 cnt = {}
@@ -211,5 +211,5 @@ os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump({'type': 'FeatureCollection', 'version': NET.get('version'), 'features': feats},
           open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 summary = f"segments on OSM shapes: {n_osm}; hidden on Map (no reliable alignment): {len(rep)}; file {os.path.getsize(OUT) // 1024} KB"
-open(os.path.join(HERE, 'shapes_report.txt'), 'w', encoding='utf-8').write(summary + '\n' + '\n'.join(rep) + '\n')
+open(os.path.join(HERE, 'shapes_report.txt'), 'w', encoding='utf-8').write(summary + '\n\nHIDDEN\n' + '\n'.join(rep) + '\n\nAUDIT\n' + '\n'.join(audit) + '\n')
 log(summary)
