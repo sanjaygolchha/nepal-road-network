@@ -5,7 +5,7 @@ Style: green brand theme, sans-serif fonts only (no serif).
 
 ## Goal
 A free, public, fully automated Nepal highway / logistics route planner in metro-map style:
-- interactive map of the national highway network (139 places, 187 road segments)
+- interactive map of the national highway network (149 places, 199 road segments)
 - quickest / shortest route by vehicle type (4x4, car, bus, small truck, big truck)
 - live road status (open / caution / closed) updated automatically by AI from news and official sources
 - **no human moderation and zero running cost** (owner's explicit requirement)
@@ -104,3 +104,12 @@ Order: `build_graph.py` (GPKG → road graph, classes trunk..tertiary + unclassi
 ## Ideas not yet done
 Pashupatinagar and other border points; Jiri; Tamakoshi–Manthali; Katari–Okhaldhunga; verify Narayani crossing,
 Kamala bridge opening, and the 28 `est` distances; mobile layout check; "Report a problem" later with multi-report agreement.
+
+## Dec 2026 additions
+- Added (Sanjay approved): Rangeli + Gauriganj on Postal Hwy east (Kankai bridge gap now Gauriganj–Bhadrapur), Damak–Gauriganj,
+  Fikkal junction + Pashupatinagar border, Jatahi border, Jaleshwar flagged as border (Bhittamod), Charikot–Jiri, Manthali–Charikot,
+  Dumkibas junction + Triveni border, Lamahi–Koilabas border, Lumbini–Kakrahawa border. Dhangadhi already covers Gauriphanta.
+- `osm-pipeline/approx_alignments.json`: hand-drawn approximate lines (Fast Track, Madan Bhandari) shown dotted on Map.
+- `shapes_report.txt` MEASURED section lists OSM km for every non-osm distance; large gaps worth checking:
+  Manma–Nagma, Hile–Khandbari, Sanfebagar–Dailekh, Phidim–Chiyobhanjyang, Tamghas–Sandhikharka, Krishnanagar–Rajpur.
+- print/poster.html still embeds the older network (not re-embedded).
