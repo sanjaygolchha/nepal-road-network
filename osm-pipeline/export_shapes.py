@@ -113,6 +113,9 @@ log('snapped', sum(1 for v in snap.values() if v), 'of', len(snap))
 
 
 def route(a, b, limit, planned=False):
+    """Cheapest path. Built roads use normal weights. For a planned segment, roads under
+    construction / proposed are preferred and existing roads cost 3x, so the path follows
+    the new alignment where OSM has it."""
     s, t = snap.get(a), snap.get(b)
     if not s or not t: return None
     dist = {s: 0}; prev = {}; pq = [(0, s)]; seen = set()
@@ -123,17 +126,18 @@ def route(a, b, limit, planned=False):
         if u == t: break
         if d > limit: return None
         for v, k in adj[u]:
-            if SEG[k][3] and not planned: continue
-            nd = d + SEG[k][0] * (SEG[k][1] if planned or not SEG[k][3] else 9)
+            con = SEG[k][3]
+            if con and not planned: continue
+            nd = d + SEG[k][0] * (1.0 if con else (3.0 if planned else SEG[k][1]))
             if nd < dist.get(v, 1e18): dist[v] = nd; prev[v] = (u, k); heapq.heappush(pq, (nd, v))
     if t not in prev: return None
-    line = [t]; L = 0.0; x = t
+    line = [t]; L = 0.0; C = 0.0; x = t
     while x != s:
-        u, k = prev[x]; pts = SEG[k][2]; L += SEG[k][0]
+        u, k = prev[x]; pts = SEG[k][2]; L += SEG[k][0]; C += SEG[k][0] if SEG[k][3] else 0
         seq = pts if pts[-1] == x else pts[::-1]   # seq runs u -> x
         line.extend(reversed(seq[:-1])); x = u
     line.reverse()
-    return line, L
+    return line, L, C
 
 
 def simplify(pts, tol=0.0003):
@@ -150,21 +154,55 @@ def simplify(pts, tol=0.0003):
 
 
 rnd = lambda pts: [[round(x, 5), round(y, 5)] for x, y in pts]
-feats = []; rep = []; n_osm = 0
-for e in E:
-    if 'o' in (e.get('fl') or ''): continue
+CELL = 0.002  # ~200 m grid used to compare shapes
+cells = lambda pts: {(int(x / CELL), int(y / CELL)) for x, y in pts}
+
+
+def densify(pts, step=0.001):
+    out = [pts[0]]
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+        n = max(1, int(math.hypot(x2 - x1, y2 - y1) / step))
+        out += [(x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n) for i in range(1, n + 1)]
+    return out
+
+
+def deviation(pts, a, b):
+    """largest distance of the path from the straight a-b line, as a share of the a-b length"""
+    (x1, y1), (x2, y2) = a, b; L = math.hypot(x2 - x1, y2 - y1) or 1e-9
+    return max(abs((y2 - y1) * x - (x2 - x1) * y + x2 * y1 - y2 * x1) / L for x, y in pts) / L
+
+
+feats = []; rep = []; audit = []; n_osm = 0; built = {}  # built: id -> (line, cells)
+order = sorted([e for e in E if 'o' not in (e.get('fl') or '')], key=lambda e: any(f in (e.get('fl') or '') for f in 'gux'))
+for e in order:   # built roads first, so planned ones can be checked against them
     a, b, fl = e['a'], e['b'], e.get('fl') or ''
-    props = {'id': a + '-' + b, 'line': e['line'], 'cls': e['cls'], 'fl': fl, 'km': e['km']}
+    sid = a + '-' + b; nm = f"{N[a][0]}–{N[b][0]} ({e['line']})"
+    props = {'id': sid, 'line': e['line'], 'cls': e['cls'], 'fl': fl, 'km': e['km']}
     planned = any(f in fl for f in 'gux')
     r = route(a, b, max(e['km'] * 4, 80), planned)
     ratio = r[1] / max(e['km'], 1) if r else 0
-    if r and 0.5 <= ratio <= 2.0:
-        geom = simplify(r[0]); props['shape'] = 'planned' if planned else 'osm'; n_osm += 1
+    why = None
+    if not r: why = 'no OSM route'
+    elif not 0.5 <= ratio <= 2.0: why = f"OSM {r[1]:.0f} km vs {e['km']} km"
     else:
-        props['shape'] = 'none'
-        rep.append(f"hidden on Map {N[a][0]}–{N[b][0]} ({e['line']}{', planned' if planned else ''}): " + ('no OSM route' if not r else f"OSM {r[1]:.0f} km vs {e['km']} km"))
-        continue
-    feats.append({'type': 'Feature', 'properties': props, 'geometry': {'type': 'LineString', 'coordinates': rnd(geom)}})
+        dense = densify(r[0]); cs = cells(dense)
+        if planned:
+            other = set().union(*[c for i, (ln, c) in built.items()]) if built else set()
+            shared = len(cs & other) / max(len(cs), 1); conshare = r[2] / max(r[1], 1e-9)
+            if shared > 0.25: why = f"would run {shared:.0%} along existing highways (construction alignment only {conshare:.0%})"
+            elif conshare < 0.3: why = f"only {conshare:.0%} of the path is mapped as under construction"
+            else: audit.append(f"planned ok {nm}: {conshare:.0%} on construction ways, {shared:.0%} shared")
+        else:
+            for i, (ln, c) in built.items():
+                if ln != e['line'] and len(cs & c) / max(len(cs), 1) > 0.6:
+                    audit.append(f"CHECK shared path: {nm} runs {len(cs & c) / len(cs):.0%} along {i} ({ln})")
+            dv = deviation(r[0], snap[a], snap[b])
+            if dv > 0.8 and ratio > 1.4: audit.append(f"CHECK detour: {nm} strays {dv:.1f}x off the direct line, {ratio:.1f}x longer")
+            built[sid] = (e['line'], cs)
+    if why:
+        rep.append(f"hidden on Map {nm}{' [planned]' if planned else ''}: {why}"); continue
+    props['shape'] = 'planned' if planned else 'osm'; n_osm += 1
+    feats.append({'type': 'Feature', 'properties': props, 'geometry': {'type': 'LineString', 'coordinates': rnd(simplify(r[0]))}})
 for k, n in N.items():
     p = snap.get(k) or pos[k]
     feats.append({'type': 'Feature', 'properties': {'id': k, 'name': n[0], 'tier': n[3]},
