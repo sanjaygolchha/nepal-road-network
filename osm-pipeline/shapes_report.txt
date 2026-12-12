@@ -1,0 +1,10 @@
+segments on OSM shapes: 154; straight lines: 9; file 560 KB
+straight Dhunche–Syafrubesi: no OSM route
+straight Syafrubesi–Rasuwagadhi: no OSM route
+straight Basantapur–Ranke: OSM 107 km vs 40 km
+straight Basantapur–Myanglung: OSM 10 km vs 26 km
+straight Bhalubang–Pyuthan: OSM 30 km vs 68 km
+straight Madichaur–Liwang: OSM 4 km vs 25 km
+straight Lamahi–Bhalubang: OSM 56 km vs 27 km
+straight Bhalubang–Chandrauta: OSM 101 km vs 34 km
+straight Malekhu–Galchi: OSM 6 km vs 20 km
