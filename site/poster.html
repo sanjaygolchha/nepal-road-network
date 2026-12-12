@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poster PDF · Nepal Road Network</title>
+<meta name="description" content="Download the Nepal highway network as a large printable poster (PDF).">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="page.css">
+<script src="config.js"></script>
+</head>
+<body>
+<header class="bar">
+  <a class="home" href="./">Nepal Road Network<small>Highway map and route planner · demonstration project</small></a>
+  <nav aria-label="Site"><a href="./">Map</a><a href="about.html">About</a><a href="poster.html" aria-current="page">Poster PDF</a></nav>
+</header>
+<main>
+  <h1>Download the poster</h1>
+  <p class="lead">The whole national highway network on one large metro-style poster: every highway in its own colour, road distances in km, district headquarters, border crossings and airports. Vector PDF (about 2 MB), sharp at any print size up to A0.</p>
+
+  <div class="box">
+    <form id="f" novalidate>
+      <label for="name">Your name</label>
+      <input type="text" id="name" name="name" autocomplete="name" required maxlength="80">
+      <label for="email">Your email</label>
+      <input type="email" id="email" name="email" autocomplete="email" required maxlength="120">
+      <label for="org">Organisation <span class="small">(optional)</span></label>
+      <input type="text" id="org" name="organisation" autocomplete="organization" maxlength="100">
+      <label for="msg">Message or correction <span class="small">(optional)</span></label>
+      <input type="text" id="msg" name="message" maxlength="400">
+      <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="chk"><input type="checkbox" id="ok" required> <span>I agree that my name and email are sent to the site owner, as described in the <a href="about.html#privacy">privacy note</a>.</span></label>
+      <button class="btn" type="submit" id="go">Get the poster</button>
+      <div class="msg" id="out" role="status" aria-live="polite"></div>
+    </form>
+    <div id="done" hidden>
+      <p><b>Thank you.</b> Your download is ready.</p>
+      <a class="btn" href="downloads/nepal-road-network-poster.pdf" download>Download poster PDF</a>
+      <p class="small">Please keep the credit line on any print. The disclaimer on the <a href="about.html#disclaimer">About page</a> applies to the poster too.</p>
+    </div>
+    <p id="paused" class="small" hidden>Poster downloads open shortly. Please check back soon.</p>
+  </div>
+  <p class="small">Your name and email are emailed to the site owner through Web3Forms and used only for this project. See the <a href="about.html">About page</a> for details.</p>
+</main>
+<footer>Map data © OpenStreetMap contributors · <b>Made by Sanjay Golchha using AI</b></footer>
+<script>
+(function(){
+  const key=(window.NRN_CONFIG||{}).web3formsKey, f=document.getElementById('f'), out=document.getElementById('out'), go=document.getElementById('go');
+  const show=()=>{f.hidden=true;document.getElementById('done').hidden=false;};
+  try{if(localStorage.getItem('nrn-poster')==='1'){show();return;}}catch(e){}
+  if(!key){f.hidden=true;document.getElementById('paused').hidden=false;return;}
+  f.addEventListener('submit',async ev=>{
+    ev.preventDefault();out.className='msg';out.textContent='';
+    const name=f.name.value.trim(), email=f.email.value.trim();
+    if(!name){out.className='msg err';out.textContent='Please enter your name.';f.name.focus();return;}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){out.className='msg err';out.textContent='Please enter a valid email address.';f.email.focus();return;}
+    if(!document.getElementById('ok').checked){out.className='msg err';out.textContent='Please tick the box to agree.';return;}
+    go.disabled=true;out.textContent='Sending…';
+    try{
+      const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
+        body:JSON.stringify({access_key:key,subject:'Nepal Road Network: poster download',from_name:'Nepal Road Network',name,email,organisation:f.organisation.value.trim(),message:f.message.value.trim(),botcheck:f.botcheck.checked})});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||j.success===false)throw new Error(j.message||('HTTP '+r.status));
+      try{localStorage.setItem('nrn-poster','1');}catch(e){}
+      show();
+    }catch(err){out.className='msg err';out.textContent='Sorry, that did not go through ('+err.message+'). Please try again in a minute.';go.disabled=false;}
+  });
+})();
+</script>
+</body>
+</html>

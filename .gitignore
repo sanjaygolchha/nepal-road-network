@@ -1,0 +1,13 @@
+# OSM source data and intermediates (large, re-downloadable)
+osm-pipeline/*.gpkg
+osm-pipeline/*.zip
+osm-pipeline/*.pkl
+__pycache__/
+# local secrets
+.env
+.env.*
+.dev.vars
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/

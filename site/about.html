@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About · Nepal Road Network</title>
+<meta name="description" content="What Nepal Road Network is, where its data comes from, its limits, and privacy.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<header class="bar">
+  <a class="home" href="./">Nepal Road Network<small>Highway map and route planner · demonstration project</small></a>
+  <nav aria-label="Site"><a href="./">Map</a><a href="about.html" aria-current="page">About</a><a href="poster.html">Poster PDF</a></nav>
+</header>
+<main>
+  <h1>About Nepal Road Network</h1>
+  <p class="lead">A free, schematic map of Nepal's national highway network with a route planner, made for people who plan: logistics, sales and marketing coverage, projects and field work.</p>
+
+  <div class="box warnbox" id="disclaimer">
+    <b>Disclaimer.</b> This is a personal hobby and demonstration project. Distances, drive times, vehicle suitability, elevations and road status are approximate, may be incomplete, wrong or out of date, and are provided "as is" without any warranty. Do not rely on this site for navigation, safety, dispatch or any decision where an error could cause harm or loss. Always check current road conditions with the Department of Roads, Nepal Police and local sources before travelling.
+  </div>
+
+  <h2>What you can do</h2>
+  <ul>
+    <li>See all national highways as a metro-style diagram, with 139 towns and junctions, including all 77 district headquarters, border crossings and airports.</li>
+    <li>Plan a route between any two places for a 4×4, car, bus, light truck or heavy truck, in the dry season or the monsoon. You get the quickest and the shortest route, road by road, with distance and estimated driving time.</li>
+    <li>See warnings for hill roads, seasonal tracks, unbuilt bridges and roads that are not suitable for heavy vehicles.</li>
+    <li>Share a route: the page address keeps your route, so you can copy and send it.</li>
+    <li>Download the full network as a large printable poster (PDF).</li>
+  </ul>
+
+  <h2>How the numbers are made</h2>
+  <ul>
+    <li><b>Distances</b> were measured on OpenStreetMap road data for most segments, checked against a road-distance map for others, and estimated for the rest. Hover over a road to see which.</li>
+    <li><b>Driving times</b> use typical average speeds for each vehicle and road type (plains or hill, trunk or district road), reduced in the monsoon. They exclude stops, loading, border formalities and traffic.</li>
+    <li><b>Road status</b> (open, caution, closed) will be detected automatically from news and official notices, with the source linked. Automated status can miss closures or report them late.</li>
+    <li>The map is schematic: lines are straightened like a metro map, so positions are not to scale.</li>
+  </ul>
+
+  <h2>Data sources and credits</h2>
+  <ul>
+    <li>Road data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database Licence (ODbL), via the <a href="https://data.humdata.org/dataset/hotosm_npl_roads" target="_blank" rel="noopener">Humanitarian OpenStreetMap Team export for Nepal</a>.</li>
+    <li>Road conditions: Department of Roads notices and Nepali news reports, as linked on each status.</li>
+    <li>Font: Overpass, from Google Fonts.</li>
+  </ul>
+
+  <h2 id="privacy">Privacy</h2>
+  <ul>
+    <li>Using the map collects nothing about you. Your vehicle and layer choices are saved only in your own browser.</li>
+    <li>To download the poster, we ask for your name and email address. They are emailed to the site owner through the form service <a href="https://web3forms.com" target="_blank" rel="noopener">Web3Forms</a>, used only to know who is interested in this project and possibly to contact you about it, never sold or shared. To have yours deleted, reply to any email from us or use the same form with the word "delete".</li>
+    <li>The site is hosted on Cloudflare Pages and loads its font from Google Fonts; both receive standard web request data such as your IP address.</li>
+  </ul>
+
+  <h2>Feedback</h2>
+  <p>Found a wrong distance or a missing road? This is an evolving project; corrections are welcome through the poster form's message box.</p>
+</main>
+<footer>Map data © OpenStreetMap contributors · <b>Made by Sanjay Golchha using AI</b></footer>
+</body>
+</html>

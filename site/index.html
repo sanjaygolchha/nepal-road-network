@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nepal Road Network</title>
+<meta name="description" content="Free schematic map and route planner for Nepal's national highway network: distances, drive times by vehicle and road warnings. A demonstration project.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
+<style>
+/* VOICE work tool: a calm, exact transit-authority planner for drivers and dispatchers
+   IDEA a metro-style highway diagram you can drive: pick a vehicle, the network redraws for it
+   PICTURE the live schematic map fills the screen, route glowing in sign yellow
+   COLOUR Neo Golchha deep green bar, white/ink panels, corridor colours on the map, sign yellow route
+   TYPE Overpass (highway-sign lettering) throughout, tabular figures for km and hours
+   LAYOUT laptop: green control bar, map left, 380px panel right; phone: bar, map 58svh, panel below */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f5,#0d1311);--panel:light-dark(#ffffff,#151d1a);--ink:light-dark(#14201b,#e5ece8);--muted:light-dark(#5a6a63,#93a39c);--rule:light-dark(#d9e1dd,#26332e);
+--brand:#0b5d3b;--brand2:#0f7a4d;--hl:#ffcf1f;--hl2:light-dark(#b38600,#ffd84a);
+--terai:light-dark(#e4ecdd,#142017);--hills:light-dark(#f1ece1,#1d1a14);--mtn:light-dark(#e6eef6,#121b26);--st:light-dark(#ffffff,#0e1318);
+--ew:light-dark(#d7263d,#ff5466);--pr:light-dark(#1b65c9,#4f93ff);--si:light-dark(#e98200,#ffa330);--bp:light-dark(#7b4fd1,#a585f2);--tr:light-dark(#8c5a2b,#c99262);--ar:light-dark(#0f9d8f,#2fc8b6);--ko:light-dark(#2e9e3f,#52c463);--me:light-dark(#82a816,#a9d038);--ra:light-dark(#c29200,#e6ba25);--rp:light-dark(#d6468a,#f26ca8);--se:light-dark(#4a76a8,#7ea6d4);--kg:light-dark(#139fbd,#40c6e3);--pl:light-dark(#9c2c5c,#d35b8e);--mh:light-dark(#2d3740,#cdd5dd);--fd:light-dark(#87939f,#76838f);--ft:light-dark(#5a6876,#95a3b1);--po:light-dark(#3730a3,#8f8cf5);--mb:light-dark(#c4977c,#8f6f5c);--sg:light-dark(#a21caf,#e879f9);--kl:light-dark(#b45309,#f59e0b);--kc:light-dark(#9d174d,#f472b6);--bc:light-dark(#15803d,#4ade80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Overpass,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--hl);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<style>
+.app{display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100%}
+.bar{background:var(--brand);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:10px max(16px,2vw)}
+.bar h1{margin:0;font-size:22px;line-height:1.05;font-weight:800;letter-spacing:-.01em;margin-right:auto}
+.bar h1 small{display:block;font-size:13px;font-weight:400;opacity:.85;letter-spacing:0}
+.veh{display:flex;gap:4px;background:rgba(255,255,255,.12);padding:4px;border-radius:10px}
+.veh button{display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;color:#fff;border-radius:7px;padding:4px 8px;min-width:54px;min-height:44px;cursor:pointer;font-size:12px}
+.veh button svg{width:30px;height:18px}
+.veh button[aria-pressed=true]{background:#fff;color:var(--brand)}
+.lvl{display:flex;flex-direction:column;gap:2px;font-size:13px;min-width:190px}
+.lvl input{accent-color:var(--hl);width:100%;height:26px}
+.lvl b{font-weight:700}
+.season{display:flex;border:1px solid rgba(255,255,255,.5);border-radius:8px;overflow:hidden}
+.season button{border:0;background:none;color:#fff;padding:8px 12px;min-height:40px;cursor:pointer;font-size:13px}
+.season button[aria-pressed=true]{background:#fff;color:var(--brand);font-weight:700}
+.nav{display:flex;gap:6px}.nav a{color:#fff;text-decoration:none;font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:8px 12px;min-height:40px;display:inline-flex;align-items:center}.nav a:hover{background:rgba(255,255,255,.15)}
+.disc{display:flex;gap:12px;align-items:center;background:color-mix(in srgb,var(--hl) 30%,var(--bg));color:var(--ink);padding:8px max(16px,2vw);font-size:13.5px}.disc p{margin:0;flex:1}.disc a{color:inherit;font-weight:700}.disc button{border:1px solid var(--ink);background:none;border-radius:8px;padding:6px 12px;min-height:36px;cursor:pointer;font-weight:700;font-size:13px}.disc[hidden]{display:none}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
+@media(max-width:900px){.app{display:block;height:auto}.main{display:block}}
+@media(max-width:600px){.bar{padding:8px 12px;gap:8px 10px}.bar h1{font-size:19px}.bar h1 small{font-size:11.5px}.nav a{padding:5px 10px;min-height:36px;font-size:12.5px}.veh{order:5;width:100%}.veh button{flex:1;min-width:0;padding:3px 2px;font-size:11px}.lvl{order:6;flex:1 1 150px;min-width:0;font-size:12px}.lvl input{height:22px}.season{order:7}.season button{padding:6px 9px;min-height:36px;font-size:12px}.disc{font-size:12.5px;padding:6px 12px;gap:8px}.disc button{padding:4px 10px;min-height:32px}}
+</style>
+<header class="bar">
+  <h1>Nepal Road Network<small>Highway map and route planner · demonstration project</small></h1>
+  <nav class="nav" aria-label="Site"><a href="about.html">About</a><a href="poster.html">Poster PDF</a></nav>
+  <div class="veh" role="group" aria-label="Vehicle" id="veh"></div>
+  <label class="lvl" for="lvl"><span>Roads shown: <b id="lvlName"></b></span><input type="range" id="lvl" min="1" max="4" step="1" value="3"></label>
+  <div class="season" role="group" aria-label="Season"><button type="button" id="sDry" aria-pressed="true">Dry season</button><button type="button" id="sMon" aria-pressed="false">Monsoon</button></div>
+</header>
+<div class="disc" id="disc"><p><b>Demonstration project.</b> Distances, times and road status are approximate and may be wrong or out of date. Use for planning ideas only, not for navigation or dispatch. <a href="about.html#disclaimer">Read more</a></p><button type="button" id="discX">Got it</button></div>
+
+<div class="main">
+<style>
+.mapw{position:relative;overflow:hidden;background:var(--panel);touch-action:none;min-height:0}
+@media(max-width:900px){.mapw{height:58svh;min-height:360px}}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;user-select:none}
+#map.drag{cursor:grabbing}
+#map text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:3.5px;stroke-linejoin:round;pointer-events:none}
+#map .km{font:600 10px Overpass,sans-serif;fill:var(--muted);font-variant-numeric:tabular-nums}
+#map .e{transition:opacity .2s}
+#map .e.dim{opacity:.18}
+#map .off{display:none}
+#map .hit{stroke:transparent;fill:none;cursor:pointer;pointer-events:stroke}
+#map .stn{cursor:pointer}
+#map .stn:hover circle.m,#map .stn.sel circle.m{stroke:var(--brand2);stroke-width:4}
+#map .tag text{stroke:none;font:600 8.5px Overpass,sans-serif;fill:var(--muted)}
+#map.nojx .jx{display:none}
+#map.noterr #terr{display:none}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--rule);background:var(--panel);font-size:20px;font-weight:700;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.find{position:absolute;left:12px;top:12px;width:min(300px,calc(100% - 24px))}
+.tip{position:absolute;z-index:5;max-width:320px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;font-size:13.5px;box-shadow:0 6px 18px rgba(0,0,0,.18);pointer-events:none;display:none}
+.tip h4{margin:0 0 2px;font-size:15px;display:flex;gap:8px;align-items:center}
+.tip h4 i{width:12px;height:12px;border-radius:3px;flex:none}
+.tip .k{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:3px;font-size:12px;padding:1px 7px 1px 4px;border-radius:999px;border:1px solid var(--rule)}
+.chip svg{width:20px;height:12px}
+.chip.no{opacity:.5;text-decoration:line-through}
+.legend-mini{position:absolute;left:12px;bottom:12px;font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--panel) 88%,transparent);padding:6px 9px;border-radius:8px;max-width:calc(100% - 90px)}
+</style>
+<section class="mapw" id="mapw" aria-label="Interactive road map">
+  <svg id="map" viewBox="20 92 1730 706" role="img" aria-label="Schematic map of Nepal's highway network"></svg>
+  <div class="find"><div class="cb"><input id="findIn" type="search" placeholder="Find a town or junction" autocomplete="off" aria-label="Find a place"><ul class="cbl" id="findL" role="listbox"></ul></div></div>
+  <div class="zoom"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">−</button><button type="button" id="zFit" aria-label="Fit whole map" style="font-size:13px">Fit</button></div>
+  <div class="legend-mini" id="hintMini">Drag to pan, scroll or pinch to zoom. Click two towns for a route; hover a road for details.</div>
+  <div class="tip" id="tip"></div>
+</section>
+
+<style>
+.side{border-left:1px solid var(--rule);background:var(--bg);overflow-y:auto;min-height:0}
+@media(max-width:900px){.side{border-left:0;border-top:1px solid var(--rule)}}
+.sec{padding:16px 18px;border-bottom:1px solid var(--rule)}
+.sec h2{font-size:18px;margin:0;font-weight:800}
+.sec summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;min-height:36px}
+.sec summary::-webkit-details-marker{display:none}
+.sec summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 6px 4px 0;flex:none}
+.sec details[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.sec details[open]>summary{margin-bottom:10px}
+.sec summary .act{margin-left:auto;font-size:13px;font-weight:600;border:1px solid var(--rule);background:var(--panel);border-radius:8px;padding:4px 10px;min-height:32px;cursor:pointer}
+.hw{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.hw label{display:grid;grid-template-columns:18px 30px minmax(0,1fr);align-items:center;gap:8px;min-height:30px;font-size:14px;cursor:pointer}
+.hw input{width:16px;height:16px;accent-color:var(--brand2)}
+.hwb{display:flex;gap:8px;margin:12px 0 2px;align-items:center;font-size:13px;color:var(--muted)}
+.hwb button{border:1px solid var(--rule);background:var(--panel);border-radius:8px;padding:4px 10px;min-height:32px;cursor:pointer;font-size:13px}
+.rt{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:end}
+.rt .swap{grid-row:1/3;grid-column:2;align-self:center;height:44px;border:1px solid var(--rule);border-radius:10px;background:var(--panel);cursor:pointer;font-size:18px}
+.cb{position:relative}
+.cb label{display:block;font-size:13px;color:var(--muted);margin-bottom:2px}
+.cb input{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--panel);min-height:44px}
+.cbl{position:absolute;z-index:8;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--panel);border:1px solid var(--rule);border-radius:10px;max-height:260px;overflow:auto;box-shadow:0 8px 20px rgba(0,0,0,.18);display:none}
+.cbl li{padding:8px 10px;border-radius:7px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+.cbl li small{color:var(--muted);white-space:nowrap}
+.cbl li[aria-selected=true],.cbl li:hover{background:color-mix(in srgb,var(--brand2) 14%,transparent)}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.card{border:2px solid var(--rule);border-radius:12px;padding:10px 12px;background:var(--panel);cursor:pointer;text-align:left}
+.card[aria-pressed=true]{border-color:var(--brand2)}
+.card .t{font-size:13px;color:var(--muted)}
+.card .v{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap}
+.card .v2{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.legs{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.legs li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.legs i{width:12px;height:12px;border-radius:3px}
+.legs em{font-style:normal;color:var(--muted);font-size:12.5px;display:block}
+.legs b{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.warn{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--hl) 22%,transparent);font-size:13.5px}
+.note{font-size:12.5px;color:var(--muted);margin:10px 0 0}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;font-size:14px}
+.dl dt{color:var(--muted)}
+.dl dd{margin:0}
+.btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.btn{border:1px solid var(--rule);background:var(--panel);border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer;font-weight:600}
+.btn.pri{background:var(--brand);color:#fff;border-color:var(--brand)}
+.lay{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+.lay label{display:flex;align-items:center;gap:8px;min-height:36px;font-size:14px;cursor:pointer}
+.lay input{width:18px;height:18px;accent-color:var(--brand2)}
+.foot{padding:14px 18px 22px;font-size:12.5px;color:var(--muted)}
+.foot b{color:var(--ink)}
+.st{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;padding:2px 9px;border-radius:999px;border:1px solid var(--rule)}
+.st.closed{color:var(--ew);border-color:var(--ew)}.st.caution{color:var(--hl2);border-color:var(--hl2)}.st.open{color:var(--brand2);border-color:var(--brand2)}
+.slist{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.slist button{width:100%;text-align:left;border:1px solid var(--rule);background:var(--panel);border-radius:10px;padding:8px 10px;cursor:pointer;display:grid;gap:2px;font-size:14px}
+.slist small{color:var(--muted)}
+</style>
+<aside class="side">
+  <section class="sec"><details open><summary><h2 id="hR">Route</h2><button type="button" class="act" id="bReset">Reset</button></summary>
+    <div class="rt">
+      <div class="cb"><label for="fromIn">From</label><input id="fromIn" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="fromL"><ul class="cbl" id="fromL" role="listbox"></ul></div>
+      <button type="button" class="swap" id="swap" aria-label="Swap From and To">⇅</button>
+      <div class="cb"><label for="toIn">To</label><input id="toIn" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="toL"><ul class="cbl" id="toL" role="listbox"></ul></div>
+    </div>
+    <div id="res" aria-live="polite"></div>
+  </details></section>
+  <section class="sec"><details open id="statSec"><summary><h2>Road status</h2></summary>
+    <div id="stat"></div>
+  </details></section>
+  <section class="sec"><details open><summary><h2>Selected place</h2></summary>
+    <div id="place"></div>
+  </details></section>
+  <section class="sec"><details open><summary><h2>Map layers</h2></summary>
+    <div class="lay" id="lay"></div>
+    <div class="hwb"><span>Highways</span><button type="button" id="hwAll">Show all</button><button type="button" id="hwNone">Hide all</button></div>
+    <div class="hw" id="hw"></div>
+  </details></section>
+  <div class="foot">Distances are approximate road km; drive times, vehicle suitability and elevations are indicative estimates, not official data. Always check road conditions with official sources before travel or dispatch. Network data version <span id="ver"></span>; distances measured on OpenStreetMap where reliable.<br><br>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). <a href="about.html">About, sources and privacy</a>.<br><br><b>Made by Sanjay Golchha using AI</b></div>
+</aside>
+</div>
+</div>
+
+<script>
+fetch('network.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(start).catch(err=>{const el=document.getElementById('res');if(el)el.textContent='Could not load the road network ('+err.message+'). Please reload the page.';});
+function start(NET){
+const LINES=NET.LINES,N=NET.N,INFO=NET.INFO,AIR=NET.AIR;
+const E=NET.E.map((e,i)=>({...e,fl:e.fl||'',d:e.d||'b',i,pts:[[N[e.a][1],N[e.a][2]],...(e.via||[]),[N[e.b][1],N[e.b][2]]]}));
+
+const PROV={Koshi:'Taplejung Panchthar Ilam Jhapa Morang Sunsari Dhankuta Terhathum Sankhuwasabha Bhojpur Solukhumbu Okhaldhunga Khotang Udayapur',Madhesh:'Saptari Siraha Dhanusha Mahottari Sarlahi Rautahat Bara Parsa',Bagmati:'Dolakha Sindhupalchok Rasuwa Dhading Nuwakot Kathmandu Bhaktapur Lalitpur Kavrepalanchok Ramechhap Sindhuli Makwanpur Chitwan',Gandaki:'Gorkha Lamjung Tanahun Kaski Manang Mustang Myagdi Parbat Baglung Syangja Nawalparasi_East',Lumbini:'Nawalparasi_West Rupandehi Kapilvastu Palpa Arghakhanchi Gulmi Pyuthan Rolpa Rukum_East Dang Banke Bardiya',Karnali:'Rukum_West Salyan Surkhet Dailekh Jajarkot Dolpa Jumla Kalikot Mugu Humla',Sudurpashchim:'Bajura Bajhang Achham Doti Kailali Kanchanpur Dadeldhura Baitadi Darchula'};
+const D2P={};for(const [p,l] of Object.entries(PROV)) for(const d of l.split(' ')) D2P[d.replace('_',' ')]=p;
+const HQ=new Set(NET.HQ);
+const AIRBY=Object.fromEntries(AIR.map(a=>[a[0],a]));
+
+// ---------- vehicles: speeds km/h by road kind; rules are indicative
+const VEH=[
+ {id:'x4',name:'4×4',sp:{T:55,Th:30,P:45,Ph:25,R:35,Rh:20,s:14},icon:'<path d="M3 13V8.5L6.5 4H18l3 4.5h7V13z"/><circle cx="9" cy="14.5" r="3.2"/><circle cx="23" cy="14.5" r="3.2"/>'},
+ {id:'car',name:'Car',sp:{T:60,Th:32,P:50,Ph:28,R:35,Rh:20},icon:'<path d="M2 13.5V10.5L7 6.5h11l5 4h6v3z"/><circle cx="8.5" cy="14.5" r="2.6"/><circle cx="23" cy="14.5" r="2.6"/>'},
+ {id:'bus',name:'Bus',sp:{T:50,Th:26,P:42,Ph:22,R:30,Rh:16},icon:'<rect x="2" y="3" width="28" height="11" rx="2"/><circle cx="8" cy="15.5" r="2.4"/><circle cx="24" cy="15.5" r="2.4"/>'},
+ {id:'st',name:'Light truck',sp:{T:45,Th:24,P:40,Ph:21,R:30,Rh:17},icon:'<path d="M2 14V7.5h7l3 3V14z"/><rect x="12.5" y="3.5" width="16.5" height="10.5"/><circle cx="7" cy="15.5" r="2.4"/><circle cx="23" cy="15.5" r="2.4"/>'},
+ {id:'bt',name:'Heavy truck',sp:{T:40,Th:20,P:35,Ph:18,R:25},icon:'<path d="M1 14V6.5h6l3 3V14z"/><rect x="11" y="2.5" width="20" height="11.5"/><circle cx="5" cy="15.5" r="2.3"/><circle cx="19" cy="15.5" r="2.3"/><circle cx="26" cy="15.5" r="2.3"/>'}];
+const VBY=Object.fromEntries(VEH.map(v=>[v.id,v]));
+const vIcon=v=>`<svg viewBox="0 0 32 18" aria-hidden="true" fill="currentColor">${v.icon}</svg>`;
+const LVL=['','Trunk only','+ National highways','+ District roads','All, incl. seasonal & planned'];
+
+// ---------- state
+const S={veh:'bt',lvl:3,mon:false,from:'brg',to:'pok',focus:'q',sel:'ktm',hide:[],lay:{gaps:true,air:true,bord:true,km:true,terr:true,jx:true}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const col=l=>`var(--${LINES[l][1]})`;
+const P=pts=>'M'+pts.map(p=>p.join(',')).join('L');
+const nm=id=>N[id][0];
+const R=E.filter(e=>!e.fl.includes('o'));            // real road segments
+const lvlOf=e=>/[sugx]/.test(e.fl)?4:e.cls==='T'?1:e.cls==='P'?2:3;
+const kind=e=>e.fl.includes('s')?'s':(e.cls==='T'?'T':e.cls==='P'?'P':'R')+(e.fl.includes('h')?'h':'');
+let ST={},STMETA=null,selE=null;
+const ekey=e=>e.a+'-'+e.b;
+function why(e,v){ // reason a vehicle cannot use a segment, or ''
+  const s=ST[ekey(e)];if(s&&s.state==='closed')return 'reported closed'+(s.note?': '+s.note:'');
+  if(e.fl.includes('g')) return 'gap: '+(e.mk?e.mk[1]:'impassable');
+  if(/[ux]/.test(e.fl)) return 'under construction';
+  if(e.fl.includes('s')&&(S.mon||v!=='x4')) return S.mon?'seasonal track, closed in monsoon':'seasonal track, 4×4 only';
+  if(e.fl.includes('n')&&v!=='x4'&&v!=='car') return 'narrow road, light vehicles only';
+  if(e.fl.includes('l')&&v==='bt') return 'restricted crossing, light vehicles only';
+  if(v==='bt'&&e.cls==='R'&&e.fl.includes('h')) return 'narrow hill road, not for heavy trucks';
+  return '';}
+function hrs(e,v){const k=kind(e);let sp=VBY[v].sp[k]||VBY[v].sp[k[0]]||20;if(S.mon)sp*=e.fl.includes('h')?.75:.9;return e.km/sp;}
+const cond=e=>e.fl.includes('g')?'Impassable gap: '+e.mk[2]:e.fl.includes('x')?'Under construction, target April 2030':e.fl.includes('u')?'Under construction, not open to through traffic':e.fl.includes('s')?'Seasonal or fair-weather track; snow and monsoon closures common':e.fl.includes('l')?e.mk[1]+': '+e.mk[2]:e.cls==='T'?(e.fl.includes('h')?'Main freight trunk, paved, winding hill section':'Main freight trunk, paved plains road'):e.cls==='P'?(e.fl.includes('h')?'National highway, paved, hill road':'National highway, paved, plains'):(e.fl.includes('h')?'District hill road, narrow, partly paved':'District road');
+
+// ---------- graph
+const ADJ={};for(const id in N)ADJ[id]=[];
+for(const e of R){ADJ[e.a].push([e.b,e]);ADJ[e.b].push([e.a,e]);}
+function route(a,b,mode,v){
+  const dist={},prev={},done=new Set();for(const k in N)dist[k]=Infinity;dist[a]=0;
+  const Q=[[0,a]];
+  while(Q.length){Q.sort((x,y)=>x[0]-y[0]);const [d,u]=Q.shift();if(done.has(u))continue;done.add(u);if(u===b)break;
+    for(const [w,e] of ADJ[u]){if(why(e,v))continue;const c=d+(mode==='km'?e.km:hrs(e,v));if(c<dist[w]){dist[w]=c;prev[w]={u,e};Q.push([c,w]);}}}
+  if(a===b||!prev[b])return null;
+  const legs=[];for(let x=b;x!==a;x=prev[x].u)legs.unshift({from:prev[x].u,to:x,e:prev[x].e});
+  return {legs,km:legs.reduce((s,l)=>s+l.e.km,0),h:legs.reduce((s,l)=>s+hrs(l.e,v),0)};}
+
+// ---------- draw map
+const map=document.getElementById('map');
+const TIER={1:{r:9,sw:3.5,fs:15,fw:800},2:{r:6.5,sw:3,fs:13,fw:700},3:{r:4.6,sw:2.2,fs:11.5,fw:600},j:{r:3.6,sw:1.8,fs:10.5,fw:400}};
+const DL={b:[0,15,'middle'],a:[0,-8,'middle'],l:[-7,3.5,'end'],r:[7,3.5,'start'],ur:[6,-5,'start'],ll:[-6,11,'end'],aa:[0,-14,'middle']};
+const mid=pts=>{let best=-1,m=pts[0];for(let k=1;k<pts.length;k++){const[a,b]=[pts[k-1],pts[k]];const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L>best){best=L;m=[(a[0]+b[0])/2,(a[1]+b[1])/2];}}return m;};
+// one icon language: small rounded badge, thin outline, thin line glyph
+const badge=(x,y,c,glyph)=>`<g transform="translate(${x},${y})"><rect x="-8.5" y="-6.5" width="17" height="13" rx="3.5" fill="var(--st)" stroke="${c}" stroke-width="1.1"/><path d="${glyph}" stroke="${c}" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+const G_BRIDGE='M-5.5,-1H-2L-0.8,1.2M5.5,-1H2L0.8,-3M-4,-1V3.5M4,-1V3.5';
+const G_ALERT='M0,-4.2V0.8M0,3.4V3.6';
+const G_PLANE='M0,-4.5V4.2M-4.6,0.8L0,-1.2L4.6,0.8M-2.2,4.2L0,3.4L2.2,4.2';
+const bico=(x,y,c)=>badge(x,y,c,G_BRIDGE);
+const plane=(x,y)=>badge(x,y,'var(--brand2)',G_PLANE);
+const pin=(x,y,c)=>`<g transform="translate(${x},${y})"><path d="M0,0C-1.5,-5 -7.5,-8.5 -7.5,-14.5A7.5,7.5 0 1 1 7.5,-14.5C7.5,-8.5 1.5,-5 0,0Z" fill="${c}" stroke="var(--st)" stroke-width="1.5"/><circle cy="-14.5" r="2.8" fill="var(--st)"/></g>`;
+function svg(){
+  let s='<g id="terr"><rect x="-3000" y="92" width="7800" height="508" fill="var(--hills)"/><path d="M-3000,-3000H4800V285H1290V335H1180V285H-3000Z" fill="var(--mtn)"/><rect x="-3000" y="600" width="7800" height="3400" fill="var(--terai)"/></g>';
+  s+='<g id="hl"></g><g id="lines">';
+  for(const c of ['R','P','T']) for(const e of E) if(e.cls===c){
+    const W0={T:9,P:5.5,R:3}[c], dash=(e.line==='FT'||/[gu]/.test(e.fl))?' stroke-dasharray="7 6"':e.fl.includes('s')?' stroke-dasharray="3 5"':'';
+    const tr=e.off?` transform="translate(${e.off})"`:'';
+    s+=`<path class="e" data-i="${e.i}" d="${P(e.pts)}"${tr} stroke="${col(e.line)}" stroke-width="${e.line==='MB'?3:W0}" fill="none" stroke-linecap="round" stroke-linejoin="round"${dash}/>`;}
+  s+='</g><g id="hits">';
+  for(const e of R) s+=`<path class="hit" data-i="${e.i}" d="${P(e.pts)}" stroke-width="16"/>`;
+  s+='</g><g id="kms">';
+  for(const e of R){if(e.d==='-')continue;const m=mid(e.pts),[dx,dy,an]=DL[e.d]||DL.b;s+=`<text class="km" data-i="${e.i}" x="${m[0]+dx}" y="${m[1]+dy}" text-anchor="${an}">${(e.line==='FT'||e.fl.includes('u'))?'≈':''}${e.km}</text>`;}
+  s+='</g><g id="gaps">';
+  for(const e of R) if(e.mk){const m=mid(e.pts);s+=`<g data-i="${e.i}" class="gp">${bico(m[0],m[1],e.mk[0]==='l'?'var(--ra)':'var(--ew)')}</g>`;}
+  s+='</g><g id="statg"></g><g id="nodes">';
+  for(const [id,n] of Object.entries(N)){
+    const [name,x,y,t,[lx,ly,an],sub,ex={}]=n,T=TIER[t];
+    s+=`<g class="stn${t==='j'?' jx':''}" data-id="${id}" tabindex="0" role="button" aria-label="${esc(name)}">`;
+    if(ex.cap) s+=`<circle cx="${x}" cy="${y}" r="${T.r+4.5}" fill="none" stroke="var(--ink)" stroke-width="1.3" stroke-dasharray="${ex.nat?'0':'2.5 2'}"/>`;
+    if(ex.nat) s+=`<circle cx="${x}" cy="${y}" r="${T.r+8}" fill="none" stroke="var(--ink)" stroke-width="1.3"/>`;
+    s+=`<circle class="m" cx="${x}" cy="${y}" r="${T.r}" fill="var(--st)" stroke="var(--ink)" stroke-width="${T.sw}"/><circle cx="${x}" cy="${y}" r="${T.r+10}" fill="transparent"/>`;
+    s+=`<text x="${x+lx}" y="${y+ly}" text-anchor="${an}" style="font-size:${T.fs}px;font-weight:${T.fw};font-style:${t==='j'?'italic':'normal'};fill:${t==='j'?'var(--muted)':'var(--ink)'}">${esc(name)}</text>`;
+    if(sub) s+=`<text x="${x+lx}" y="${y+ly+(ly<0?-12:12)}" text-anchor="${an}" style="font-size:9.5px;fill:var(--muted)">${esc(sub)}</text>`;
+    s+='</g>';}
+  s+='</g><g id="sel"></g><g id="bord">';
+  for(const [id,n] of Object.entries(N)){const ex=n[6]||{};if(!ex.tg)continue;const tx=[ex.b==='IN'?'India':'China',ex.icd?'ICD':''].filter(Boolean).join(' · '),w=tx.length*5.6+12,[gx,gy,ga]=ex.tg,X=n[1]+gx,Y=n[2]+gy,rx=ga==='middle'?X-w/2:ga==='end'?X-w:X;
+    s+=`<g class="tag"><rect x="${rx}" y="${Y-9.5}" width="${w}" height="13" rx="3.5" fill="var(--st)" stroke="var(--muted)" stroke-width="1"/><text x="${rx+w/2}" y="${Y}" text-anchor="middle">${tx}</text></g>`;}
+  s+='</g><g id="air">';
+  for(const [id,,,o=[12,-12]] of AIR){const n=N[id];s+=plane(n[1]+o[0],n[2]+o[1]);}
+  return s+'</g>';}
+map.innerHTML=svg();
+const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
+
+// ---------- view: pan and zoom by viewBox
+const V0={x:20,y:92,w:1730,h:706};let V={...V0};
+const setV=()=>map.setAttribute('viewBox',`${V.x} ${V.y} ${V.w} ${V.h}`);
+function toSvg(cx,cy){const r=map.getBoundingClientRect(),sc=Math.max(V.w/r.width,V.h/r.height),ox=(r.width*sc-V.w)/2,oy=(r.height*sc-V.h)/2;return [V.x+(cx-r.left)*sc-ox,V.y+(cy-r.top)*sc-oy,sc];}
+function zoomAt(f,cx,cy){const r=map.getBoundingClientRect();if(cx==null){cx=r.left+r.width/2;cy=r.top+r.height/2;}const [px,py]=toSvg(cx,cy);const nw=Math.min(Math.max(V.w*f,200),2400);const k=nw/V.w;V={x:px-(px-V.x)*k,y:py-(py-V.y)*k,w:nw,h:V.h*k};setV();}
+map.addEventListener('wheel',ev=>{ev.preventDefault();zoomAt(ev.deltaY>0?1.15:1/1.15,ev.clientX,ev.clientY);},{passive:false});
+const ptrs=new Map();let pinch=0,moved=0;
+map.addEventListener('pointerdown',ev=>{ptrs.set(ev.pointerId,[ev.clientX,ev.clientY]);moved=0;if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);}});
+map.addEventListener('pointermove',ev=>{if(!ptrs.has(ev.pointerId))return;const p=ptrs.get(ev.pointerId),dx=ev.clientX-p[0],dy=ev.clientY-p[1];
+  if(ptrs.size===1){if(Math.abs(dx)+Math.abs(dy)>3){moved=1;map.classList.add('drag');map.setPointerCapture(ev.pointerId);}if(moved){const sc=toSvg(0,0)[2];V.x-=dx*sc;V.y-=dy*sc;setV();}}
+  ptrs.set(ev.pointerId,[ev.clientX,ev.clientY]);
+  if(ptrs.size===2){moved=1;const [a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoomAt(pinch/d,(a[0]+b[0])/2,(a[1]+b[1])/2);pinch=d;}});
+const up=ev=>{ptrs.delete(ev.pointerId);if(ptrs.size<2)pinch=0;map.classList.remove('drag');};
+map.addEventListener('pointerup',up);map.addEventListener('pointercancel',up);
+$('#zIn').onclick=()=>zoomAt(1/1.4);$('#zOut').onclick=()=>zoomAt(1.4);$('#zFit').onclick=()=>{V={...V0};setV();};
+function centerOn(id){const n=N[id];const w=Math.min(V.w,700),h=w*V0.h/V0.w;V={x:n[1]-w/2,y:n[2]-h/2,w,h};setV();}
+
+// ---------- header controls
+$('#veh').innerHTML=VEH.map(v=>`<button type="button" data-v="${v.id}" aria-pressed="${v.id===S.veh}">${vIcon(v)}<span>${v.name}</span></button>`).join('');
+$('#veh').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;S.veh=b.dataset.v;$$('#veh button').forEach(x=>x.setAttribute('aria-pressed',x===b));update();};
+const lvl=$('#lvl');lvl.oninput=()=>{S.lvl=+lvl.value;update();};
+const setSeason=m=>{S.mon=m;$('#sDry').setAttribute('aria-pressed',!m);$('#sMon').setAttribute('aria-pressed',m);update();};
+$('#sDry').onclick=()=>setSeason(false);$('#sMon').onclick=()=>setSeason(true);
+
+// ---------- layers
+const LAY=[['gaps','Bridges & gaps'],['air','Airports'],['bord','Border crossings'],['km','Distance labels'],['terr','Terrain bands'],['jx','Junction names']];
+$('#lay').innerHTML=LAY.map(([k,t])=>`<label for="ly-${k}"><input type="checkbox" id="ly-${k}" data-k="${k}" checked>${t}</label>`).join('');
+$('#lay').onchange=ev=>{S.lay[ev.target.dataset.k]=ev.target.checked;layers();};
+const HWK=Object.keys(LINES);
+const hsw=k=>`<svg width="30" height="12" aria-hidden="true"><path d="M3,6H27" stroke="${col(k)}" stroke-width="${k==='MB'||k==='FD'?3:5}" stroke-linecap="round"${k==='FT'?' stroke-dasharray="6 5"':''}/></svg>`;
+$('#hw').innerHTML=HWK.map(k=>`<label for="hw-${k}"><input type="checkbox" id="hw-${k}" data-k="${k}" checked>${hsw(k)}<span>${esc(LINES[k][0])}</span></label>`).join('');
+const syncHw=()=>HWK.forEach(k=>$('#hw-'+k).checked=!S.hide.includes(k));
+$('#hw').onchange=ev=>{const k=ev.target.dataset.k;S.hide=ev.target.checked?S.hide.filter(x=>x!==k):[...S.hide,k];update();};
+$('#hwAll').onclick=()=>{S.hide=[];syncHw();update();};$('#hwNone').onclick=()=>{S.hide=[...HWK];syncHw();update();};
+function layers(){for(const k of ['gaps','air','bord','kms'])$('#'+k).style.display=S.lay[k==='kms'?'km':k]?'':'none';map.classList.toggle('noterr',!S.lay.terr);map.classList.toggle('nojx',!S.lay.jx);}
+
+// ---------- searchable comboboxes
+const IDS=Object.keys(N).sort((a,b)=>nm(a).localeCompare(nm(b)));
+const label=id=>nm(id)+(N[id][5]?' ('+N[id][5]+')':'');
+function combo(inp,ul,pick){let items=[],act=0;
+  const render=()=>{const q=inp.value.trim().toLowerCase();items=IDS.filter(id=>!q||(label(id)+' '+INFO[id].dist).toLowerCase().includes(q)).slice(0,40);act=0;
+    ul.innerHTML=items.length?items.map((id,i)=>`<li role="option" data-id="${id}" aria-selected="${i===0}"><span>${esc(label(id))}</span><small>${esc(INFO[id].dist)}</small></li>`).join(''):'<li>No match</li>';ul.style.display='block';inp.setAttribute('aria-expanded','true');};
+  const close=()=>{ul.style.display='none';inp.setAttribute('aria-expanded','false');};
+  inp.addEventListener('focus',()=>{inp.select();render();});inp.addEventListener('input',render);
+  inp.addEventListener('blur',()=>setTimeout(close,150));
+  inp.addEventListener('keydown',ev=>{if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();act=(act+(ev.key==='ArrowDown'?1:-1)+items.length)%items.length;[...ul.children].forEach((li,i)=>li.setAttribute('aria-selected',i===act));ul.children[act]?.scrollIntoView({block:'nearest'});}
+    else if(ev.key==='Enter'&&items[act]){ev.preventDefault();pick(items[act]);close();inp.blur();}else if(ev.key==='Escape')close();});
+  ul.addEventListener('mousedown',ev=>{const li=ev.target.closest('li[data-id]');if(li){ev.preventDefault();pick(li.dataset.id);close();inp.blur();}});}
+combo($('#fromIn'),$('#fromL'),id=>{S.from=id;update();});
+combo($('#toIn'),$('#toL'),id=>{S.to=id;update();});
+combo($('#findIn'),$('#findL'),id=>{select(id);centerOn(id);$('#findIn').value='';});
+$('#swap').onclick=()=>{[S.from,S.to]=[S.to,S.from];update();};
+
+// ---------- place details and two-point picking
+let pickNext='from';
+function select(id){S.sel=id;$$('#nodes .stn').forEach(g=>g.classList.toggle('sel',g.dataset.id===id));showPlace();}
+$('#bReset').onclick=ev=>{ev.preventDefault();ev.stopPropagation();S.from=S.to=null;pickNext='from';select(null);update();};
+map.addEventListener('click',ev=>{if(moved)return;const g=ev.target.closest('.stn');if(g){const id=g.dataset.id;select(id);
+  if(pickNext==='from'){S.from=id;S.to=null;pickNext='to';}else{if(id!==S.from){S.to=id;pickNext='from';}}update();return;}
+  const h=ev.target.closest('.hit,.gp');if(h){selE=+h.dataset.i;renderStat();$('#statSec').open=true;if(ev.pointerType!=='mouse')showTip(selE,ev);}});
+map.addEventListener('keydown',ev=>{if(ev.key==='Enter'){const g=ev.target.closest('.stn');if(g){g.dispatchEvent(new MouseEvent('click',{bubbles:true}));}}});
+function placeFacts(id){const n=N[id],ex=n[6]||{},inf=INFO[id],air=AIRBY[id];
+  const type=n[3]==='j'?'Junction':['','Metropolitan city','Sub-metro / major hub','Town'][n[3]];
+  return [['District',inf.dist+(HQ.has(id)?' · district HQ':'')],['Province',(D2P[inf.dist]||'')+(ex.cap?' · '+(ex.nat?'national capital':'province capital'):'')],['Type',type],['Elevation',inf.alt?'≈ '+inf.alt.toLocaleString()+' m':'not recorded'],
+   ...(ex.b?[['Border','Crossing to '+(ex.b==='IN'?'India':'China')+(ex.icd?' · ICD / dry port':'')]]:[]),...(air?[['Airport',air[1]+' ('+air[2]+')']]:[])];}
+function showPlace(){const id=S.sel;if(!id){$('#place').innerHTML='<p class="note" style="margin:0">Click a town or junction on the map to see its details.</p>';return;}
+  const n=N[id],ex=n[6]||{},inf=INFO[id],air=AIRBY[id];
+  const roads=[...new Set(ADJ[id].map(([,e])=>LINES[e.line][0]))];
+  const type=n[3]==='j'?'Junction':['','Metropolitan city','Sub-metro / major hub','Town'][n[3]];
+  $('#place').innerHTML=`<div style="font-size:22px;font-weight:800;line-height:1.1">${esc(n[0])}</div>${n[5]?`<div class="note" style="margin:2px 0 10px">${esc(n[5])}</div>`:'<div style="height:10px"></div>'}
+  <dl class="dl"><dt>District</dt><dd>${esc(inf.dist)}${HQ.has(id)?' · district HQ':''}</dd><dt>Province</dt><dd>${esc(D2P[inf.dist]||'')}${ex.cap?' · '+(ex.nat?'national capital':'province capital'):''}</dd>
+  <dt>Type</dt><dd>${type}</dd><dt>Elevation</dt><dd>${inf.alt?'≈ '+inf.alt.toLocaleString()+' m':'not recorded'}</dd>
+  ${ex.b?`<dt>Border</dt><dd>Crossing to ${ex.b==='IN'?'India':'China'}${ex.icd?' · ICD / dry port':''}</dd>`:''}
+  ${air?`<dt>Airport</dt><dd>${esc(air[1])} (${air[2]})</dd>`:''}
+  <dt>Roads</dt><dd>${roads.map(esc).join(', ')}</dd><dt>Links</dt><dd>${ADJ[id].length} road segment${ADJ[id].length===1?'':'s'}</dd></dl>
+  <div class="btns"><button class="btn pri" type="button" id="bFrom">Route from here</button><button class="btn" type="button" id="bTo">Route to here</button></div>`;
+  $('#bFrom').onclick=()=>{S.from=id;pickNext='to';update();};$('#bTo').onclick=()=>{S.to=id;pickNext='from';update();};}
+
+// ---------- hover tooltip for roads
+const tip=$('#tip'),mapw=$('#mapw');
+function showTip(i,ev){const e=E[i],inf=[INFO[e.a],INFO[e.b]];const grade=inf[0].alt&&inf[1].alt&&e.km?Math.abs(inf[0].alt-inf[1].alt)/(e.km*10):null;
+  tip.innerHTML=`<h4><i style="background:${col(e.line)}"></i>${esc(LINES[e.line][0])}</h4><div>${esc(nm(e.a))} – ${esc(nm(e.b))} · <b>${e.km} km</b></div>
+  <div class="k">${esc(cond(e))}</div>${ST[ekey(e)]?`<div style="margin-top:4px"><span class="st ${esc(ST[ekey(e)].state)}">${esc(ST[ekey(e)].state)}</span> <span class="k">${esc(ST[ekey(e)].note||'')}${ST[ekey(e)].updated?' · '+esc(ago(ST[ekey(e)].updated)):''}</span></div>`:''}
+  <div class="k">Distance ${e.src==='osm'?'measured on OpenStreetMap':e.src==='checked'?'checked against a road-distance map':'estimated'}</div>${grade!=null?`<div class="k">Average gradient ≈ ${grade.toFixed(1)}% (${inf[0].alt.toLocaleString()} m → ${inf[1].alt.toLocaleString()} m)</div>`:''}
+  <div class="chips">${VEH.map(v=>{const w=why(e,v.id);return `<span class="chip${w?' no':''}" title="${esc(w||'suitable')}">${vIcon(v)}${v.name}</span>`;}).join('')}</div>
+  ${why(e,S.veh)?`<div class="k" style="margin-top:4px">Not for ${VBY[S.veh].name.toLowerCase()}: ${esc(why(e,S.veh))}</div>`:''}`;
+  const r=mapw.getBoundingClientRect();tip.style.display='block';let x=ev.clientX-r.left+14,y=ev.clientY-r.top+14;
+  if(x+tip.offsetWidth>r.width-8)x=ev.clientX-r.left-tip.offsetWidth-14;if(y+tip.offsetHeight>r.height-8)y=ev.clientY-r.top-tip.offsetHeight-14;tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(8,y)+'px';}
+function placeTip(t,ev){const r=mapw.getBoundingClientRect();tip.style.display='block';let x=ev.clientX-r.left+14,y=ev.clientY-r.top+14;
+  if(x+tip.offsetWidth>r.width-8)x=ev.clientX-r.left-tip.offsetWidth-14;if(y+tip.offsetHeight>r.height-8)y=ev.clientY-r.top-tip.offsetHeight-14;tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(8,y)+'px';}
+function nodeTip(id,ev){const n=N[id];tip.innerHTML=`<h4>${esc(n[0])}</h4>${n[5]?`<div class="k">${esc(n[5])}</div>`:''}<dl class="dl" style="margin-top:6px;font-size:13px">${placeFacts(id).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><div class="k" style="margin-top:6px">Click to select · ${ADJ[id].length} road link${ADJ[id].length===1?'':'s'}</div>`;placeTip(tip,ev);}
+map.addEventListener('pointermove',ev=>{if(ev.pointerType!=='mouse'||ptrs.size&&moved)return;const st=ev.target.closest('.stn');if(st){nodeTip(st.dataset.id,ev);return;}const h=ev.target.closest('.hit,.gp');if(h)showTip(+h.dataset.i,ev);else tip.style.display='none';});
+map.addEventListener('pointerleave',()=>tip.style.display='none');
+
+// ---------- update everything
+const fmtH=h=>{const H=Math.floor(h),M=Math.round((h-H)*60);return M===60?`${H+1}h 00`:`${H}h ${String(M).padStart(2,'0')}`;};
+function update(){
+  $('#lvlName').textContent=LVL[S.lvl];
+  const vis={};
+  for(const el of $$('#lines .e,#hits .hit,#kms .km,#gaps .gp')){const e=E[+el.dataset.i];const off=lvlOf(e)>S.lvl||S.hide.includes(e.line);el.classList.toggle('off',off);if(el.classList.contains('e'))el.classList.toggle('dim',!!why(e,S.veh)&&!/[gux]/.test(e.fl)||(!e.fl.includes('o')&&!!why(e,S.veh)));}
+  for(const e of R) if(lvlOf(e)<=S.lvl&&!S.hide.includes(e.line)){vis[e.a]=1;vis[e.b]=1;}
+  $$('#nodes .stn').forEach(g=>g.classList.toggle('off',!vis[g.dataset.id]&&N[g.dataset.id][3]!==1));
+  $('#statg').innerHTML=R.filter(e=>ST[ekey(e)]&&ST[ekey(e)].state!=='open'&&lvlOf(e)<=S.lvl).map(e=>{const m=mid(e.pts);return `<g class="gp" data-i="${e.i}">${badge(m[0],m[1]-16,ST[ekey(e)].state==='closed'?'var(--ew)':'var(--hl2)',G_ALERT)}</g>`;}).join('');
+  $('#fromIn').value=S.from?label(S.from):'';$('#toIn').value=S.to?label(S.to):'';
+  const hl=$('#hl'),selg=$('#sel'),res=$('#res');
+  selg.innerHTML=(S.from?pin(N[S.from][1],N[S.from][2],'#16a34a'):'')+(S.to?pin(N[S.to][1],N[S.to][2],'#dc2626'):'');
+  if(!S.from||!S.to){hl.innerHTML='';res.innerHTML=`<p class="note">${S.from?'Now click a second town, or choose a destination above.':'Click two towns on the map, or choose From and To above.'}</p>`;save();return;}
+  const q=route(S.from,S.to,'h',S.veh),k=route(S.from,S.to,'km',S.veh);
+  if(!q){hl.innerHTML='';res.innerHTML=`<div class="warn">No open road for a ${VBY[S.veh].name.toLowerCase()} between these places${S.mon?' in the monsoon':''}. Try a smaller vehicle${S.mon?' or the dry season':''}.</div>`;save();return;}
+  const same=q.legs.map(l=>l.e.i).join()===k.legs.map(l=>l.e.i).join();
+  const act=S.focus==='k'&&!same?k:q,other=act===q?k:q;
+  hl.innerHTML=(!same?other.legs.map(l=>`<path d="${P(l.e.pts)}" stroke="var(--hl2)" stroke-width="${({T:9,P:5.5,R:3})[l.e.cls]+7}" stroke-dasharray="2 7" stroke-linecap="round" fill="none" opacity=".9"/>`).join(''):'')+act.legs.map(l=>`<path d="${P(l.e.pts)}" stroke="var(--hl)" stroke-width="${({T:9,P:5.5,R:3})[l.e.cls]+12}" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".85"/>`).join('');
+  const g=[];for(const l of act.legs){const L=g[g.length-1];if(L&&L.line===l.e.line){L.to=l.to;L.km+=l.e.km;L.h+=hrs(l.e,S.veh);}else g.push({line:l.e.line,from:l.from,to:l.to,km:l.e.km,h:hrs(l.e,S.veh)});}
+  const risky=act.legs.filter(l=>l.e.fl.includes('s')||(l.e.fl.includes('h')&&l.e.cls!=='T'));
+  const rk=risky.reduce((s,l)=>s+l.e.km,0);
+  const cau=act.legs.filter(l=>ST[ekey(l.e)]&&ST[ekey(l.e)].state==='caution');
+  res.innerHTML=`<div class="res"><button type="button" class="card" id="cQ" aria-pressed="${act===q}"><div class="t">Quickest</div><div class="v">${fmtH(q.h)}</div><div class="v2">${q.km.toLocaleString()} km</div></button>
+  <button type="button" class="card" id="cK" aria-pressed="${act===k&&!same}"><div class="t">Shortest</div><div class="v">${k.km.toLocaleString()} km</div><div class="v2">${fmtH(k.h)}</div></button></div>
+  ${same?'<p class="note">The quickest route is also the shortest.</p>':''}
+  <ol class="legs">${g.map(x=>`<li><i style="background:${col(x.line)}"></i><span>${esc(nm(x.from))} → ${esc(nm(x.to))}<em>${esc(LINES[x.line][0])} · ${fmtH(x.h)}</em></span><b>${x.km} km</b></li>`).join('')}</ol>
+  ${cau.length?`<div class="warn"><b>Reported caution:</b> ${cau.map(l=>esc(nm(l.from))+' – '+esc(nm(l.to))+(ST[ekey(l.e)].note?' ('+esc(ST[ekey(l.e)].note)+')':'')).join('; ')}</div>`:''}
+  ${rk?`<div class="warn">${rk} km of this route is hill or seasonal road${S.mon?'; monsoon landslides likely':''}. Check closures before you leave.</div>`:''}
+  <p class="note">Times for a ${VBY[S.veh].name.toLowerCase()}${S.mon?' in the monsoon':''}, driving only; add rest, loading, border and traffic stops.</p>
+  <div class="btns"><button class="btn" type="button" id="bCopy">Copy route</button><button class="btn" type="button" id="bClr">Clear</button></div>`;
+  $('#cQ').onclick=()=>{S.focus='q';update();};$('#cK').onclick=()=>{S.focus='k';update();};
+  $('#bClr').onclick=()=>{S.from=S.to=null;pickNext='from';select(null);update();};
+  $('#bCopy').onclick=async ev=>{const t=`${nm(S.from)} to ${nm(S.to)} by ${VBY[S.veh].name}: ${act.km} km, about ${fmtH(act.h)}\n`+g.map(x=>`${nm(x.from)} → ${nm(x.to)} (${LINES[x.line][0]}) ${x.km} km`).join('\n');try{await navigator.clipboard.writeText(t);ev.target.textContent='Copied';}catch(e){ev.target.textContent='Copy blocked';}};
+  save();}
+function renderStat(){const box=$('#stat');const list=R.filter(e=>ST[ekey(e)]&&ST[ekey(e)].state!=='open');
+  let h='';
+  if(selE!=null){const e=E[selE],s=ST[ekey(e)];
+    h+=`<div style="font-weight:800;font-size:16px">${esc(nm(e.a))} – ${esc(nm(e.b))}</div><div class="note" style="margin:2px 0 6px">${esc(LINES[e.line][0])} · ${e.km} km · ${esc(cond(e))}</div>`;
+    h+=s?`<span class="st ${esc(s.state)}">${esc(s.state)}</span> <span class="note">${esc(s.note||'')}</span>${srcLine(s)}`:'<span class="note">No status reported for this road.</span>';
+  } else h+='<p class="note" style="margin:0">Click any road on the map to see its status.</p>';
+  h+=list.length?`<ul class="slist">${list.map(e=>{const s=ST[ekey(e)];return `<li><button type="button" data-i="${e.i}"><span><span class="st ${esc(s.state)}">${esc(s.state)}</span> ${esc(nm(e.a))} – ${esc(nm(e.b))}</span><small>${esc(s.note||'')}${s.updated?' · '+esc(ago(s.updated)):''}</small></button></li>`;}).join('')}</ul>`:`<p class="note">${STMETA?'No closures or cautions detected'+(STMETA.updated?' (checked '+esc(ago(STMETA.updated))+')':'')+'.':'Automatic road status is not switched on yet.'} This is not a complete list; check official sources before you travel.</p>`;
+  box.innerHTML=h;
+  box.querySelectorAll('.slist button').forEach(b=>b.onclick=()=>{selE=+b.dataset.i;renderStat();const e=E[selE],m=mid(e.pts);const w=Math.min(V.w,600),hh=w*V0.h/V0.w;V={x:m[0]-w/2,y:m[1]-hh/2,w,h:hh};setV();});
+}
+// ---------- road status: status.json written by the automatic updater (Phase 3)
+const ago=t=>{const d=(Date.now()-new Date(t))/36e5;return isNaN(d)?t:d<1?'under an hour ago':d<48?Math.round(d)+' hours ago':Math.round(d/24)+' days ago';};
+function srcLine(s){const by=s.by==='ai'?'AI-detected':'Reported';const u=/^https?:\/\//.test(s.source||'')?s.source:'';
+  return `<div class="note" style="margin-top:4px">${by}${s.updated?', '+esc(ago(s.updated)):''}${u?` · <a href="${esc(u)}" target="_blank" rel="noopener nofollow">source</a>`:''}${s.confidence?' · confidence '+esc(s.confidence):''}</div>`;}
+async function liveStatus(){
+  try{const r=await fetch('status.json?t='+Math.floor(Date.now()/3e5),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
+    const now=Date.now(),n={};for(const [k,v] of Object.entries(j.segments||{})){if(v&&['open','caution','closed'].includes(v.state)&&!(v.expires&&new Date(v.expires)<now))n[k]=v;}
+    ST=n;STMETA=j;}catch(e){}
+  update();renderStat();}
+setInterval(liveStatus,5*60*1000);
+function save(){try{if(S.from&&S.to)history.replaceState(null,'','#r-'+S.from+'-'+S.to+'-'+S.veh);localStorage.setItem('nhr',JSON.stringify({veh:S.veh,lvl:S.lvl,lay:S.lay,hide:S.hide}));}catch(e){}}
+
+// ---------- start: restore remembered settings and any shared route
+try{const m=JSON.parse(localStorage.getItem('nhr')||'null');if(m){if(VBY[m.veh])S.veh=m.veh;if(m.lvl)S.lvl=m.lvl;if(m.lay)Object.assign(S.lay,m.lay);if(Array.isArray(m.hide))S.hide=m.hide.filter(k=>LINES[k]);}}catch(e){}
+const hm=/^#r-([a-z]{3})-([a-z]{3})-([a-z0-9]+)$/.exec(location.hash);if(hm&&N[hm[1]]&&N[hm[2]]){S.from=hm[1];S.to=hm[2];if(VBY[hm[3]])S.veh=hm[3];}
+$$('#veh button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===S.veh));lvl.value=S.lvl;
+for(const [k] of LAY)$('#ly-'+k).checked=S.lay[k];syncHw();
+try{if(localStorage.getItem('nrn-disc')==='1')$('#disc').hidden=true;}catch(e){}
+$('#discX').onclick=()=>{$('#disc').hidden=true;try{localStorage.setItem('nrn-disc','1');}catch(e){}};
+layers();select(S.sel);update();renderStat();liveStatus();$('#ver').textContent=NET.version;
+if(S.from&&S.to){const xs=[N[S.from][1],N[S.to][1]],ys=[N[S.from][2],N[S.to][2]],r=map.getBoundingClientRect(),asp=r.height/Math.max(r.width,1);let w=Math.max(Math.max(...xs)-Math.min(...xs)+260,700),h=w*asp;const hh=Math.max(...ys)-Math.min(...ys)+200;if(h<hh){h=hh;w=h/asp;}V={x:(xs[0]+xs[1])/2-w/2,y:(ys[0]+ys[1])/2-h/2,w,h};setV();}
+}
+</script>
+</body>
+</html>

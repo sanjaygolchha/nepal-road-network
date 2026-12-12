@@ -1,0 +1,100 @@
+# Nepal Road Network (formerly Nepal Highway Router) — project handover
+
+Owner: Sanjay Golchha (personal hobby project). Credit line on every output: **"Made by Sanjay Golchha using AI"**.
+Style: green brand theme, sans-serif fonts only (no serif).
+
+## Goal
+A free, public, fully automated Nepal highway / logistics route planner in metro-map style:
+- interactive map of the national highway network (139 places, 187 road segments)
+- quickest / shortest route by vehicle type (4x4, car, bus, small truck, big truck)
+- live road status (open / caution / closed) updated automatically by AI from news and official sources
+- **no human moderation and zero running cost** (owner's explicit requirement)
+
+## Folder layout
+| Path | What it is |
+|---|---|
+| `site/index.html` | The interactive Router page (single file: markup, CSS, JS). Loads `network.json` with `fetch`. |
+| `site/network.json` | **Single source of truth** for the network. Every view reads it. |
+| `print/poster.html` | Large-format print poster (1800x1273 px, A-series ratio). Has a copy of the network **embedded** as `const NET=...` — re-embed after editing `network.json`. |
+| `print/render.py` | Renders the poster to PNG/PDF with Playwright. `python render.py 6 poster.png poster.pdf` gives ~10800 px wide (300 dpi at A0-ish). |
+| `osm-pipeline/` | Python scripts that measured segment km from the HOT OSM Nepal roads GeoPackage (see below). |
+| `tools/octi.py`, `tools/octi2.py` | Metro-style line checker / octilinearizer (all drawn lines H, V or 45°). |
+
+## network.json format
+Top-level keys: `version` (date string), `source`, `LINES`, `N`, `E`, `INFO`, `HQ`, `AIR`.
+
+**Nodes** `N[id] = [name, x, y, tier, [lx, ly, anchor], sub, {cap, nat, b, icd, tg}]`
+- `x,y` are schematic canvas coordinates (not lat/lon). tier: 1 major, 2, 3, `'j'` junction.
+- `[lx,ly,anchor]` label offset and SVG text-anchor. `sub` = small subtitle or null.
+- flags: `cap` provincial capital, `nat` national capital, `b` border crossing, `icd` dry port, `tg` tag position.
+**INFO[id]** = `{dist, alt, lat, lon}` (district, altitude m, approx coordinates).
+**HQ** = list of node ids that are district headquarters (all 77 are on the map).
+**AIR** = `[id, name, kind, offset?]` airports.
+**LINES** = `{code: [display name, colour key]}`, e.g. `EW: ["Mahendra Hwy (East–West)", "ew"]`; colours are defined in the page CSS/JS.
+
+**Edges** `E[] = {a, b, km, line, cls, fl, via, d, off, mk, src}`
+- `cls`: `T` trunk (thick), `P` primary, `R` regional (thin).
+- `fl` flags (string of letters):
+  `h` hill road · `s` seasonal · `u` under construction · `g` gap (unbuilt bridge) ·
+  `x` not routed (Fast Track, shared sections) · `o` shared parallel drawn line ·
+  `n` no heavy trucks · `l` light vehicles only
+- `via`: list of `[x,y]` bend points so the drawn line is octilinear (metro style). `o` edges copy their base edge's via.
+- `d`: km-label placement `b a l r ur ll aa`, or `-` for none.
+- `off`: parallel offset for shared lines.
+- `mk`: marker `[type, name, detail]`, type `x` broken bridge, `l` landslide-prone, `q` other.
+- `src`: where km came from — `osm` (measured on OSM, 124 edges), `checked` (verified against references, 28), `est` (estimate, 28).
+
+Sanity distances the network reproduces (km): Kathmandu–Pokhara 207, –Birgunj 135, –Biratnagar 384, –Kakarbhitta 468,
+–Nepalgunj 520, –Mahendranagar 699, –Janakpur 227, –Dhangadhi 672; Butwal–Pokhara 160; Narayanghat–Butwal 118; Surkhet–Jumla 244.
+Only Bhanudangi, Kimathanka and Olangchungola are unreachable (genuinely unbuilt).
+
+## Router page notes (site/index.html)
+- `start(NET)` builds everything; vehicle rules in `VEH`; Dijkstra in `route()`; drawing in `svg()`; pan/zoom via viewBox.
+- URL hash `#r-<from>-<to>-<veh>` restores a route.
+- **Live status** is read from `site/status.json` (`{updated, segments: {"<a>-<b>": {state, note, updated, by, source, confidence, expires}}}`),
+  re-fetched every 5 minutes; expired entries are ignored; `closed` segments are excluded from routing. Written by the Phase 3 updater.
+
+## Public site (Phase 1, Dec 2026)
+- Pages: `site/index.html` (map + router), `site/about.html` (disclaimer, sources, privacy), `site/poster.html` (name/email form, then PDF download).
+- `site/config.js` holds the public Web3Forms access key (`web3formsKey`); empty = poster downloads paused. Form posts to api.web3forms.com, which emails the owner.
+- Poster PDF is `site/downloads/nepal-road-network-poster.pdf` (render of `print/poster.html`, still titled "Nepal Highway Metro Map").
+- Audience: planners (logistics, marketing, projects). Demonstration project: keep disclaimers prominent. AI for status: Google Gemini free tier only.
+- Local test: `python -m http.server 8765` inside `site/`.
+
+## Planned public deployment (decided: free + fully automatic)
+| Part | Choice |
+|---|---|
+| Hosting | GitHub Pages (or Cloudflare Pages) from this repo's `site/` folder |
+| Address | `*.github.io` / `*.pages.dev` free; optional free personal `.com.np` domain |
+| Scheduler | GitHub Actions cron every 3–6 h (free for public repos) |
+| Database | none — the Action commits `site/status.json` |
+| AI | Google Gemini API free tier (Flash model). Key stored as GitHub secret `GEMINI_API_KEY`. Keep the AI call behind one small function so the provider can be swapped. |
+
+Update job (to build, e.g. `updater/update.py` + `.github/workflows/status.yml`):
+1. **Collect** RSS feeds of major Nepali news sites + Department of Roads, BIPAD (disaster portal), DHM weather warnings. Plain fetch, no paid search.
+2. **Filter** with English + Nepali road keywords (landslide, बाटो अवरुद्ध, highway names, place names from `network.json`) so only a few items reach the AI.
+3. **Extract** with Gemini into JSON: segment `a-b` (must exist in `E`), state, reason, expected reopening, source URL, confidence.
+4. **Rules (replace human review):**
+   - a single news report → `caution` ("reported blocked") only
+   - `closed` needs an official source (DoR / police / BIPAD) or two independent outlets
+   - every status expires to "unverified" after 24–48 h unless re-confirmed
+   - every status shows its source link and "AI-detected, N hours ago"
+   - no public/driver reports at first (spam risk without moderation)
+5. **Publish**: commit `status.json` only if it changed.
+Site must show: "© OpenStreetMap contributors" (ODbL) and a disclaimer that statuses are automated and best-effort.
+
+## OSM pipeline (osm-pipeline/)
+Input: HOT OSM export `roads.gpkg` (Nepal roads, ~617k features, ~440 MB — **not included**; owner has the zip
+`hotosm_npl_roads_osm_gpkg.zip`, or download from data.humdata.org dataset `hotosm_npl_roads`). Place it in this folder.
+Order: `build_graph.py` (GPKG → road graph, classes trunk..tertiary + unclassified/track/road with weights) →
+`comp.py` (largest connected component) → `coords.py` (approx lat/lon per node id) → `snap.py` →
+`measure.py` (Dijkstra km per segment) → `rebuild.py` (topology fixes) → `finalize.py` (applies OSM km + manual keep/override lists).
+`report.txt` is the last run's comparison. Intermediate `.pkl` files are regenerated.
+
+## Live artifacts (claude.ai, owner's account)
+- Router: https://claude.ai/artifact/DhZzkKxVjiEDwh54LjauFX
+- Metro Map (static view, loads the same network.json): https://claude.ai/artifact/TMRNm9REPvyLLkfujPpNaK
+
+## Ideas not yet done
+Pashupatinagar and other border points; Jiri; Tamakoshi–Manthali; Katari–Okhaldhunga; verify Narayani crossing,
+Kamala bridge opening, and the 28 `est` distances; mobile layout check; "Report a problem" later with multi-report agreement.
