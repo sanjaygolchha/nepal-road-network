@@ -1,0 +1,174 @@
+"""Export real road shapes for every segment in site/network.json.
+
+Input : HOT OSM Nepal roads GeoPackage (path as first argument, default roads.gpkg)
+Output: site/geo/segments.geojson  (one LineString per segment id "a-b", plus one Point per place)
+        osm-pipeline/shapes_report.txt
+Standard library only (sqlite3, struct, heapq), so it runs anywhere Python 3 runs.
+"""
+import sqlite3, struct, math, heapq, json, sys, os, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+from coords import P  # hand-checked lon/lat for place ids
+
+GPKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'roads.gpkg')
+NET = json.load(open(os.path.join(ROOT, 'site', 'network.json'), encoding='utf-8'))
+OUT = os.path.join(ROOT, 'site', 'geo', 'segments.geojson')
+CLS = {'motorway': 1.0, 'trunk': 1.0, 'trunk_link': 1.0, 'primary': 1.0, 'primary_link': 1.0,
+       'secondary': 1.1, 'secondary_link': 1.1, 'tertiary': 1.3, 'tertiary_link': 1.3,
+       'road': 1.6, 'unclassified': 1.6, 'track': 2.2}
+t0 = time.time()
+log = lambda *a: print(round(time.time() - t0, 1), *a, flush=True)
+
+
+def parse(b):
+    flags = b[3]; env = (flags >> 1) & 7; off = 8 + {0: 0, 1: 32, 2: 48, 3: 48, 4: 64}[env]
+    w = b[off:]; bo = '<' if w[0] == 1 else '>'; typ = struct.unpack(bo + 'I', w[1:5])[0]
+    dims = 3 if (1000 < typ < 2000) or typ & 0x80000000 else 2
+    base = typ % 1000 if typ < 0x80000000 else typ & 0xFFFF
+
+    def ls(p, bo):
+        n = struct.unpack(bo + 'I', w[p:p + 4])[0]; p += 4; pts = []
+        for _ in range(n):
+            x, y = struct.unpack(bo + 'dd', w[p:p + 16]); pts.append((x, y)); p += 8 * dims
+        return pts, p
+    if base == 2: return [ls(5, bo)[0]]
+    if base == 5:
+        n = struct.unpack(bo + 'I', w[5:9])[0]; p = 9; out = []
+        for _ in range(n):
+            bo2 = '<' if w[p] == 1 else '>'; p += 5; pts, p = ls(p, bo2); out.append(pts)
+        return out
+    return []
+
+
+def hav(a, b):
+    R = 6371.0; la1, lo1 = math.radians(a[1]), math.radians(a[0]); la2, lo2 = math.radians(b[1]), math.radians(b[0])
+    return 2 * R * math.asin(math.sqrt(math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2))
+
+
+# ---- read roads (detect table and geometry column)
+c = sqlite3.connect(GPKG)
+tables = [r[0] for r in c.execute("select table_name from gpkg_contents where data_type='features'")]
+table = 'roads' if 'roads' in tables else tables[0]
+gcol = c.execute("select column_name from gpkg_geometry_columns where table_name=?", (table,)).fetchone()[0]
+cols = [r[1] for r in c.execute(f'pragma table_info("{table}")')]
+log('table', table, 'geom', gcol, 'cols', cols[:20])
+q = f'select "{gcol}", highway from "{table}" where highway in (%s)' % ','.join("'%s'" % k for k in CLS)
+ways = []
+for g, hw in c.execute(q):
+    if not g: continue
+    for pts in parse(g):
+        if len(pts) > 1: ways.append(([(round(x, 6), round(y, 6)) for x, y in pts], hw))
+log('ways', len(ways))
+
+# ---- graph: nodes are shared or end points; each edge keeps its point list
+cnt = {}
+for pts, _ in ways:
+    for i, p in enumerate(pts): cnt[p] = cnt.get(p, 0) + (2 if i in (0, len(pts) - 1) else 1)
+SEG = []; adj = {}
+for pts, hw in ways:
+    w = CLS[hw]; seg = 0.0; start = 0
+    for i in range(1, len(pts)):
+        seg += hav(pts[i - 1], pts[i])
+        if cnt[pts[i]] > 1 or i == len(pts) - 1:
+            k = len(SEG); SEG.append((seg, w, pts[start:i + 1]))
+            adj.setdefault(pts[start], []).append((pts[i], k)); adj.setdefault(pts[i], []).append((pts[start], k))
+            start = i; seg = 0.0
+del ways, cnt
+log('graph nodes', len(adj), 'edges', len(SEG))
+
+# ---- largest connected component
+comp = {}; sizes = {}; cid = 0
+for s in adj:
+    if s in comp: continue
+    cid += 1; st = [s]; comp[s] = cid; n = 0
+    while st:
+        u = st.pop(); n += 1
+        for v, _ in adj[u]:
+            if v not in comp: comp[v] = cid; st.append(v)
+    sizes[cid] = n
+BIG = max(sizes, key=sizes.get)
+
+# ---- snap each place to the nearest main road node (as in snap.py)
+N, INFO, E = NET['N'], NET['INFO'], NET['E']
+pos = {k: P.get(k) or (INFO[k]['lon'], INFO[k]['lat']) for k in N}
+grid = {}
+for p, es in adj.items():
+    if comp[p] != BIG: continue
+    best = min(SEG[k][1] for _, k in es)
+    grid.setdefault((int(p[0] * 20), int(p[1] * 20)), []).append((p, best))
+snap = {}
+for k, pt in pos.items():
+    gx, gy = int(pt[0] * 20), int(pt[1] * 20); cand = []
+    for dx in (-2, -1, 0, 1, 2):
+        for dy in (-2, -1, 0, 1, 2): cand += grid.get((gx + dx, gy + dy), [])
+    main = [(hav(pt, p), p) for p, w in cand if w <= 1.3]; anyc = [(hav(pt, p), p) for p, w in cand]
+    m = min(main) if main else (99, None); a = min(anyc) if anyc else (99, None)
+    best = m if m[0] <= 4 or m[0] <= a[0] + 1 else a
+    snap[k] = best[1] if best[0] < 20 else None
+log('snapped', sum(1 for v in snap.values() if v), 'of', len(snap))
+
+
+def route(a, b, limit):
+    s, t = snap.get(a), snap.get(b)
+    if not s or not t: return None
+    dist = {s: 0}; prev = {}; pq = [(0, s)]; seen = set()
+    while pq:
+        d, u = heapq.heappop(pq)
+        if u in seen: continue
+        seen.add(u)
+        if u == t: break
+        if d > limit: return None
+        for v, k in adj[u]:
+            nd = d + SEG[k][0] * SEG[k][1]
+            if nd < dist.get(v, 1e18): dist[v] = nd; prev[v] = (u, k); heapq.heappush(pq, (nd, v))
+    if t not in prev: return None
+    line = [t]; L = 0.0; x = t
+    while x != s:
+        u, k = prev[x]; pts = SEG[k][2]; L += SEG[k][0]
+        seq = pts if pts[-1] == x else pts[::-1]   # seq runs u -> x
+        line.extend(reversed(seq[:-1])); x = u
+    line.reverse()
+    return line, L
+
+
+def simplify(pts, tol=0.0003):
+    if len(pts) < 3: return pts
+    keep = [False] * len(pts); keep[0] = keep[-1] = True; st = [(0, len(pts) - 1)]
+    while st:
+        i, j = st.pop(); (x1, y1), (x2, y2) = pts[i], pts[j]; dx, dy = x2 - x1, y2 - y1; L = math.hypot(dx, dy) or 1e-12
+        far, idx = 0, None
+        for k in range(i + 1, j):
+            d = abs(dy * pts[k][0] - dx * pts[k][1] + x2 * y1 - y2 * x1) / L
+            if d > far: far, idx = d, k
+        if idx is not None and far > tol: keep[idx] = True; st += [(i, idx), (idx, j)]
+    return [p for p, k in zip(pts, keep) if k]
+
+
+rnd = lambda pts: [[round(x, 5), round(y, 5)] for x, y in pts]
+feats = []; rep = []; n_osm = 0
+for e in E:
+    if 'o' in (e.get('fl') or ''): continue
+    a, b, fl = e['a'], e['b'], e.get('fl') or ''
+    props = {'id': a + '-' + b, 'line': e['line'], 'cls': e['cls'], 'fl': fl, 'km': e['km']}
+    geom = None
+    if not any(f in fl for f in 'gux'):
+        r = route(a, b, max(e['km'] * 4, 80))
+        if r and 0.5 <= r[1] / max(e['km'], 1) <= 2.0:
+            geom = simplify(r[0]); props['shape'] = 'osm'; n_osm += 1
+        else:
+            rep.append(f"straight {N[a][0]}–{N[b][0]}: " + ('no OSM route' if not r else f"OSM {r[1]:.0f} km vs {e['km']} km"))
+    if geom is None:
+        geom = [snap.get(a) or pos[a], snap.get(b) or pos[b]]; props['shape'] = 'straight'
+    feats.append({'type': 'Feature', 'properties': props, 'geometry': {'type': 'LineString', 'coordinates': rnd(geom)}})
+for k, n in N.items():
+    p = snap.get(k) or pos[k]
+    feats.append({'type': 'Feature', 'properties': {'id': k, 'name': n[0], 'tier': n[3]},
+                  'geometry': {'type': 'Point', 'coordinates': rnd([p])[0]}})
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
+json.dump({'type': 'FeatureCollection', 'version': NET.get('version'), 'features': feats},
+          open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+summary = f"segments on OSM shapes: {n_osm}; straight lines: {len(rep)}; file {os.path.getsize(OUT) // 1024} KB"
+open(os.path.join(HERE, 'shapes_report.txt'), 'w', encoding='utf-8').write(summary + '\n' + '\n'.join(rep) + '\n')
+log(summary)

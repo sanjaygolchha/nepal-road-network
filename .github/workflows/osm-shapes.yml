@@ -1,0 +1,39 @@
+name: Build road shapes from OpenStreetMap
+
+# Run by hand (Actions tab -> this workflow -> Run workflow) when network.json changes
+# or to refresh from the latest HOT OSM export.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  shapes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download HOT OSM Nepal roads (GeoPackage)
+        run: |
+          curl -sSL --retry 4 -o roads.zip https://production-raw-data-api.s3.amazonaws.com/ISO3/NPL/roads/hotosm_npl_roads_osm_gpkg.zip
+          unzip -o -q roads.zip -d roads
+          ls -la roads
+          echo "GPKG=$(find roads -name '*.gpkg' | head -1)" >> "$GITHUB_ENV"
+      - name: Export segment shapes
+        run: python osm-pipeline/export_shapes.py "$GPKG"
+      - name: Commit and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/geo/segments.geojson osm-pipeline/shapes_report.txt
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git commit -m "Update road shapes from OpenStreetMap"
+          git push
+          gh workflow run pages.yml --ref main
