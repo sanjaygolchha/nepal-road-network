@@ -1,4 +1,4 @@
-segments on OSM shapes: 164; hidden on Map (no reliable alignment): 23; file 559 KB
+segments on OSM shapes: 179; hidden on Map (no reliable alignment): 20; file 586 KB
 
 HIDDEN
 hidden on Map Dhunche–Syafrubesi (PL): no OSM route
@@ -9,9 +9,6 @@ hidden on Map Madichaur–Liwang (FD): OSM 9 km vs 25 km
 hidden on Map Mahendranagar–Dodhara (FD): no OSM route
 approximate line Kathmandu–Nijgadh (FT): hand-drawn (no OSM route)
 hidden on Map Jajarkot–Musikot (MH) [planned]: would run 26% along existing highways (construction alignment only 0%)
-hidden on Map Bhadrapur–Biratnagar (PO) [planned]: only 0% of the path is mapped as under construction
-hidden on Map Malangwa–Gaur (PO) [planned]: only 0% of the path is mapped as under construction
-hidden on Map Gaur–Kalaiya (PO) [planned]: only 0% of the path is mapped as under construction
 hidden on Map Birgunj–Parasi (PO) [planned]: no OSM route
 hidden on Map Rajpur–Narayanpur (PO) [planned]: no OSM route
 hidden on Map Dhangadhi–Dodhara (PO) [planned]: would run 68% along existing highways (construction alignment only 5%)
@@ -32,3 +29,69 @@ CHECK shared path: Biratnagar–Rajbiraj (PO) runs 64% along rup-ita (EW)
 CHECK shared path: Itahari–Inaruwa (FD) runs 95% along rup-ita (EW)
 CHECK shared path: Burtibang–Rukumkot (FD) runs 100% along mus-bur (MH)
 CHECK shared path: Sanfebagar–Mangalsen (FD) runs 100% along sfb-dai (MH)
+planned ok Malangwa–Gaur (PO): 0% on construction ways, 13% shared
+planned ok Gaur–Kalaiya (PO): 0% on construction ways, 12% shared
+planned ok Gauriganj–Bhadrapur (PO): 0% on construction ways, 1% shared
+
+MEASURED (id, OSM km, network km, source, name)
+lmk-chs	12	13	checked	Lamki–Chisapani (EW)
+pat-nij	18	18	checked	Pathlaiya–Nijgadh (EW)
+nij-cnp	13	22	checked	Nijgadh–Chandrapur (EW)
+cnp-lal	36	27	checked	Chandrapur–Lalbandi (EW)
+lal-bar	49	32	checked	Lalbandi–Bardibas (EW)
+man-ngm	67	35	est	Manma–Nagma (RA)
+cnd-krn	30	20	checked	Chandrauta–Krishnanagar (FD)
+gal-nau	20	22	checked	Galchi–Naubise (PR)
+kha-brh	33	30	checked	Khadichaur–Barhabise (AR)
+lal-mal	22	35	est	Lalbandi–Malangwa (FD)
+hil-khb	67	100	est	Hile–Khandbari (KO)
+ila-rnk	36	47	checked	Ilam–Ranke (ME)
+sfb-dai	143	95	est	Sanfebagar–Dailekh (MH)
+bas-rnk	133	40	est	Basantapur–Ranke (MH)
+phi-chy	57	30	est	Phidim–Chiyobhanjyang (MH)
+kal-brg	14	14	checked	Kalaiya–Birgunj (PO)
+par-bhw	24	24	checked	Parasi–Bhairahawa (PO)
+bas-myg	10	26	checked	Basantapur–Myanglung (FD)
+glm-sdk	27	50	est	Tamghas–Sandhikharka (FD)
+bhl-pyu	54	68	checked	Bhalubang–Pyuthan (FD)
+rlp-liw	9	25	est	Madichaur–Liwang (FD)
+khd-chn	122	110	checked	Khodpe–Chainpur (FD)
+koh-lmh	111	109	checked	Kohalpur–Lamahi (EW)
+lmh-bhl	24	27	checked	Lamahi–Bhalubang (EW)
+bhl-cnd	46	34	checked	Bhalubang–Chandrauta (EW)
+lum-tau	24	25	checked	Lumbini–Taulihawa (PO)
+tau-krn	29	29	checked	Taulihawa–Krishnanagar (PO)
+krn-rjp	100	70	est	Krishnanagar–Rajpur (PO)
+grs-tau	15	20	checked	Gorusinghe–Taulihawa (FD)
+okh-sll	55	47	checked	Okhaldhunga–Salleri (FD)
+dad-khd	27	27	checked	Dadeldhura–Khodpe (SE)
+khd-bai	61	58	checked	Khodpe–Baitadi (SE)
+dip-sfb	73	67	checked	Dipayal–Sanfebagar (MH)
+mug-mlk	38	40	checked	Mugling–Malekhu (PR)
+mlk-gal	22	20	checked	Malekhu–Galchi (PR)
+mlk-dhd	22	18	checked	Malekhu–Dhadingbesi (FD)
+mir-sir	28	18	checked	Mirchaiya–Siraha (FD)
+brt-rng	28	25	est	Biratnagar–Rangeli (PO)
+rng-grj	29	30	est	Rangeli–Gauriganj (PO)
+dam-grj	26	25	est	Damak–Gauriganj (FD)
+chr-fik	38	50	est	Charali–Fikkal (ME)
+fik-ila	36	24	est	Fikkal–Ilam (ME)
+fik-psn	11	8	est	Fikkal–Pashupatinagar (FD)
+jan-jat	11	12	est	Janakpur–Jatahi (FD)
+crk-jir	71	50	est	Charikot–Jiri (FD)
+mth-crk	56	60	est	Manthali–Charikot (FD)
+btw-dkb	57	62	est	Butwal–Dumkibas (EW)
+dkb-kaw	29	26	est	Dumkibas–Kawasoti (EW)
+dkb-tri	35	20	est	Dumkibas–Triveni (FD)
+lmh-koi	32	30	est	Lamahi–Koilabas (FD)
+lum-kkr	10	12	est	Lumbini–Kakrahawa (FD)
+jaj-mus	46	60	est	Jajarkot–Musikot (MH)
+mal-gau	38	45	est	Malangwa–Gaur (PO)
+gau-kal	46	40	est	Gaur–Kalaiya (PO)
+dhg-ddh	79	80	est	Dhangadhi–Dodhara (PO)
+bnd-gai	169	160	est	Bhanudangi–Gaighat (MB)
+gai-sin	123	110	est	Gaighat–Sindhuli (MB)
+het-glm	279	300	est	Hetauda–Tamghas (MB)
+glm-rlp	141	150	est	Tamghas–Madichaur (MB)
+sur-dad	276	260	est	Surkhet–Dadeldhura (MB)
+grj-bhd	41	38	est	Gauriganj–Bhadrapur (PO)
