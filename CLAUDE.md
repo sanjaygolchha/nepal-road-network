@@ -110,6 +110,7 @@ Kamala bridge opening, and the 28 `est` distances; mobile layout check; "Report 
   Fikkal junction + Pashupatinagar border, Jatahi border, Jaleshwar flagged as border (Bhittamod), Charikot–Jiri, Manthali–Charikot,
   Dumkibas junction + Triveni border, Lamahi–Koilabas border, Lumbini–Kakrahawa border. Dhangadhi already covers Gauriphanta.
 - `osm-pipeline/approx_alignments.json`: hand-drawn approximate lines (Fast Track, Madan Bhandari) shown dotted on Map.
-- `shapes_report.txt` MEASURED section lists OSM km for every non-osm distance; large gaps worth checking:
-  Manma–Nagma, Hile–Khandbari, Sanfebagar–Dailekh, Phidim–Chiyobhanjyang, Tamghas–Sandhikharka, Krishnanagar–Rajpur.
+- `shapes_report.txt` MEASURED section lists OSM km for every non-osm distance. Fixed 12 Dec 2026: Hile–Khandbari 67, Sanfebagar–Dailekh 143,
+  Phidim–Chiyobhanjyang 57 (OSM); Tamghas–Sandhikharka 42 (published); Manma–Nagma 38 (published Manma–Jumla 85; OSM 67 was a detour).
+  Krishnanagar–Rajpur kept at 70 (OSM 100 detours round the unbuilt Postal section).
 - print/poster.html still embeds the older network (not re-embedded).
