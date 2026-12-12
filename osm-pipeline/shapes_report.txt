@@ -1,4 +1,4 @@
-segments on OSM shapes: 157; hidden on Map (no reliable alignment): 23; file 557 KB
+segments on OSM shapes: 164; hidden on Map (no reliable alignment): 23; file 559 KB
 
 HIDDEN
 hidden on Map Dhunche–Syafrubesi (PL): no OSM route
@@ -7,7 +7,7 @@ hidden on Map Basantapur–Ranke (MH): OSM 133 km vs 40 km
 hidden on Map Basantapur–Myanglung (FD): OSM 10 km vs 26 km
 hidden on Map Madichaur–Liwang (FD): OSM 9 km vs 25 km
 hidden on Map Mahendranagar–Dodhara (FD): no OSM route
-hidden on Map Kathmandu–Nijgadh (FT) [planned]: no OSM route
+approximate line Kathmandu–Nijgadh (FT): hand-drawn (no OSM route)
 hidden on Map Jajarkot–Musikot (MH) [planned]: would run 26% along existing highways (construction alignment only 0%)
 hidden on Map Bhadrapur–Biratnagar (PO) [planned]: only 0% of the path is mapped as under construction
 hidden on Map Malangwa–Gaur (PO) [planned]: only 0% of the path is mapped as under construction
@@ -15,12 +15,12 @@ hidden on Map Gaur–Kalaiya (PO) [planned]: only 0% of the path is mapped as un
 hidden on Map Birgunj–Parasi (PO) [planned]: no OSM route
 hidden on Map Rajpur–Narayanpur (PO) [planned]: no OSM route
 hidden on Map Dhangadhi–Dodhara (PO) [planned]: would run 68% along existing highways (construction alignment only 5%)
-hidden on Map Bhanudangi–Gaighat (MB) [planned]: would run 26% along existing highways (construction alignment only 0%)
-hidden on Map Gaighat–Sindhuli (MB) [planned]: only 0% of the path is mapped as under construction
-hidden on Map Hetauda–Tamghas (MB) [planned]: would run 39% along existing highways (construction alignment only 0%)
-hidden on Map Tamghas–Madichaur (MB) [planned]: would run 59% along existing highways (construction alignment only 0%)
-hidden on Map Madichaur–Salyan (MB) [planned]: no OSM route
-hidden on Map Surkhet–Dadeldhura (MB) [planned]: would run 71% along existing highways (construction alignment only 0%)
+approximate line Bhanudangi–Gaighat (MB): hand-drawn (would run 26% along existing highways (construction alignment only 0%))
+approximate line Gaighat–Sindhuli (MB): hand-drawn (only 0% of the path is mapped as under construction)
+approximate line Hetauda–Tamghas (MB): hand-drawn (would run 39% along existing highways (construction alignment only 0%))
+approximate line Tamghas–Madichaur (MB): hand-drawn (would run 59% along existing highways (construction alignment only 0%))
+approximate line Madichaur–Salyan (MB): hand-drawn (no OSM route)
+approximate line Surkhet–Dadeldhura (MB): hand-drawn (would run 71% along existing highways (construction alignment only 0%))
 hidden on Map Diktel–Salleri (SG) [planned]: no OSM route
 hidden on Map Khandbari–Kimathanka (KO) [planned]: no OSM route
 hidden on Map Taplejung–Olangchungola (ME) [planned]: no OSM route
