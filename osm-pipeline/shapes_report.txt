@@ -1,10 +1,13 @@
-segments on OSM shapes: 154; straight lines: 9; file 560 KB
-straight Dhunche–Syafrubesi: no OSM route
-straight Syafrubesi–Rasuwagadhi: no OSM route
-straight Basantapur–Ranke: OSM 107 km vs 40 km
-straight Basantapur–Myanglung: OSM 10 km vs 26 km
-straight Bhalubang–Pyuthan: OSM 30 km vs 68 km
-straight Madichaur–Liwang: OSM 4 km vs 25 km
-straight Lamahi–Bhalubang: OSM 56 km vs 27 km
-straight Bhalubang–Chandrauta: OSM 101 km vs 34 km
-straight Malekhu–Galchi: OSM 6 km vs 20 km
+segments on OSM shapes: 168; hidden on Map (no reliable alignment): 12; file 639 KB
+hidden on Map Dhunche–Syafrubesi (PL): no OSM route
+hidden on Map Syafrubesi–Rasuwagadhi (PL): no OSM route
+hidden on Map Basantapur–Ranke (MH): OSM 133 km vs 40 km
+hidden on Map Birgunj–Parasi (PO, planned): OSM 220 km vs 110 km
+hidden on Map Rajpur–Narayanpur (PO, planned): OSM 75 km vs 30 km
+hidden on Map Madichaur–Salyan (MB, planned): OSM 110 km vs 52 km
+hidden on Map Diktel–Salleri (SG, planned): OSM 160 km vs 75 km
+hidden on Map Khandbari–Kimathanka (KO, planned): no OSM route
+hidden on Map Taplejung–Olangchungola (ME, planned): no OSM route
+hidden on Map Basantapur–Myanglung (FD): OSM 10 km vs 26 km
+hidden on Map Madichaur–Liwang (FD): OSM 9 km vs 25 km
+hidden on Map Mahendranagar–Dodhara (FD): no OSM route
