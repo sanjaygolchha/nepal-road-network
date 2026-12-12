@@ -97,9 +97,13 @@ button,input,select{font:inherit;color:inherit}
 #map .tag text{stroke:none;font:600 8.5px Overpass,sans-serif;fill:var(--muted)}
 #map.nojx .jx{display:none}
 #map.noterr #terr{display:none}
+#geo{position:absolute;inset:0}#geo[hidden],.zoom[hidden],.geomsg[hidden]{display:none}
+.geomsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px 14px;font-size:14px;max-width:80%}
+.vsw{position:absolute;right:10px;top:10px;display:flex;border:1px solid var(--rule);border-radius:9px;overflow:hidden;background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.15);z-index:3}.vsw button{border:0;background:none;padding:6px 12px;min-height:34px;font-size:13px;font-weight:600;cursor:pointer}.vsw button[aria-pressed=true]{background:var(--brand2);color:#fff}
+.maplibregl-ctrl-group button{width:34px;height:34px}
 .zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:4px}
 .zoom button{width:34px;height:34px;border-radius:8px;border:1px solid var(--rule);background:var(--panel);font-size:17px;font-weight:700;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15);padding:0}
-.find{position:absolute;left:10px;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}.find>*{pointer-events:auto}.find .cb{width:min(280px,100%)}.find .cb input{min-height:38px;padding:7px 12px;font-size:15px}
+.find{position:absolute;left:10px;top:10px;right:130px;z-index:3;display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}.find>*{pointer-events:auto}.find .cb{width:min(280px,100%)}.find .cb input{min-height:38px;padding:7px 12px;font-size:15px}
 .tip{position:absolute;z-index:5;max-width:320px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;font-size:13.5px;box-shadow:0 6px 18px rgba(0,0,0,.18);pointer-events:none;display:none}
 .tip h4{margin:0 0 2px;font-size:15px;display:flex;gap:8px;align-items:center}
 .tip h4 i{width:12px;height:12px;border-radius:3px;flex:none}
@@ -113,7 +117,9 @@ button,input,select{font:inherit;color:inherit}
 <section class="mapw" id="mapw" aria-label="Interactive road map">
   <svg id="map" viewBox="20 92 1730 706" role="img" aria-label="Schematic map of Nepal's highway network"></svg>
   <div class="find"><div class="cb"><input id="findIn" type="search" placeholder="Find a town or junction" autocomplete="off" aria-label="Find a place"><ul class="cbl" id="findL" role="listbox"></ul></div><label class="lvl" for="lvl"><span>Roads: <b id="lvlName"></b></span><input type="range" id="lvl" min="1" max="4" step="1" value="3"></label></div>
-  <div class="zoom"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">−</button><button type="button" id="zFit" aria-label="Fit whole map" style="font-size:11px">Fit</button></div>
+  <div id="geo" hidden></div><div class="geomsg" id="geoMsg" hidden></div>
+  <div class="vsw" id="vsw" role="group" aria-label="Map style"><button type="button" data-v="metro" aria-pressed="true">Metro</button><button type="button" data-v="geo" aria-pressed="false">Map</button></div>
+  <div class="zoom" id="zoomM"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">−</button><button type="button" id="zFit" aria-label="Fit whole map" style="font-size:11px">Fit</button></div>
   <div class="legend-mini" id="hintMini">Drag to pan, scroll or pinch to zoom. Click two towns for a route; hover a road for details.</div>
   <div class="tip" id="tip"></div>
 </section>
@@ -355,8 +361,8 @@ $('#swap').onclick=()=>{[S.from,S.to]=[S.to,S.from];update();};
 let pickNext='from';
 function select(id){S.sel=id;$$('#nodes .stn').forEach(g=>g.classList.toggle('sel',g.dataset.id===id));showPlace();}
 $('#bReset').onclick=ev=>{ev.preventDefault();ev.stopPropagation();S.from=S.to=null;pickNext='from';select(null);update();};
-map.addEventListener('click',ev=>{if(moved)return;const g=ev.target.closest('.stn');if(g){const id=g.dataset.id;select(id);
-  if(pickNext==='from'){S.from=id;S.to=null;pickNext='to';}else{if(id!==S.from){S.to=id;pickNext='from';}}update();return;}
+function pickPlace(id){select(id);if(pickNext==='from'){S.from=id;S.to=null;pickNext='to';}else{if(id!==S.from){S.to=id;pickNext='from';}}update();}
+map.addEventListener('click',ev=>{if(moved)return;const g=ev.target.closest('.stn');if(g){pickPlace(g.dataset.id);return;}
   const h=ev.target.closest('.hit,.gp');if(h){selE=+h.dataset.i;renderStat();$('#statSec').open=true;if(ev.pointerType!=='mouse')showTip(selE,ev);}});
 map.addEventListener('keydown',ev=>{if(ev.key==='Enter'){const g=ev.target.closest('.stn');if(g){g.dispatchEvent(new MouseEvent('click',{bubbles:true}));}}});
 function placeFacts(id){const n=N[id],ex=n[6]||{},inf=INFO[id],air=AIRBY[id];
@@ -400,16 +406,18 @@ function update(){
   const vis={};
   for(const el of $$('#lines .e,#hits .hit,#kms .km,#gaps .gp')){const e=E[+el.dataset.i];const off=lvlOf(e)>S.lvl||S.hide.includes(e.line);el.classList.toggle('off',off);if(el.classList.contains('e'))el.classList.toggle('dim',!!why(e,S.veh)&&!/[gux]/.test(e.fl)||(!e.fl.includes('o')&&!!why(e,S.veh)));}
   for(const e of R) if(lvlOf(e)<=S.lvl&&!S.hide.includes(e.line)){vis[e.a]=1;vis[e.b]=1;}
+  GEO.filter();
   $$('#nodes .stn').forEach(g=>g.classList.toggle('off',!vis[g.dataset.id]&&N[g.dataset.id][3]!==1));
   $('#statg').innerHTML=R.filter(e=>ST[ekey(e)]&&ST[ekey(e)].state!=='open'&&lvlOf(e)<=S.lvl).map(e=>{const m=mid(e.pts);return `<g class="gp" data-i="${e.i}">${badge(m[0],m[1]-16,ST[ekey(e)].state==='closed'?'var(--ew)':'var(--hl2)',G_ALERT)}</g>`;}).join('');
   $('#fromIn').value=S.from?label(S.from):'';$('#toIn').value=S.to?label(S.to):'';
   const hl=$('#hl'),selg=$('#sel'),res=$('#res');
   selg.innerHTML=(S.from?pin(N[S.from][1],N[S.from][2],'#16a34a'):'')+(S.to?pin(N[S.to][1],N[S.to][2],'#dc2626'):'');
-  if(!S.from||!S.to){hl.innerHTML='';res.innerHTML=`<p class="note">${S.from?'Now click a second town, or choose a destination above.':'Click two towns on the map, or choose From and To above.'}</p>`;save();return;}
+  if(!S.from||!S.to){hl.innerHTML='';GEO.route(null);res.innerHTML=`<p class="note">${S.from?'Now click a second town, or choose a destination above.':'Click two towns on the map, or choose From and To above.'}</p>`;save();return;}
   const q=route(S.from,S.to,'h',S.veh),k=route(S.from,S.to,'km',S.veh);
-  if(!q){hl.innerHTML='';res.innerHTML=`<div class="warn">No open road for a ${VBY[S.veh].name.toLowerCase()} between these places${S.mon?' in the monsoon':''}. Try a smaller vehicle${S.mon?' or the dry season':''}.</div>`;save();return;}
+  if(!q){hl.innerHTML='';GEO.route(null);res.innerHTML=`<div class="warn">No open road for a ${VBY[S.veh].name.toLowerCase()} between these places${S.mon?' in the monsoon':''}. Try a smaller vehicle${S.mon?' or the dry season':''}.</div>`;save();return;}
   const same=q.legs.map(l=>l.e.i).join()===k.legs.map(l=>l.e.i).join();
   const act=S.focus==='k'&&!same?k:q,other=act===q?k:q;
+  GEO.route(act,same?null:other);
   hl.innerHTML=(!same?other.legs.map(l=>`<path d="${P(l.e.pts)}" stroke="var(--hl2)" stroke-width="${({T:9,P:5.5,R:3})[l.e.cls]+7}" stroke-dasharray="2 7" stroke-linecap="round" fill="none" opacity=".9"/>`).join(''):'')+act.legs.map(l=>`<path d="${P(l.e.pts)}" stroke="var(--hl)" stroke-width="${({T:9,P:5.5,R:3})[l.e.cls]+12}" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".85"/>`).join('');
   const g=[];for(const l of act.legs){const L=g[g.length-1];if(L&&L.line===l.e.line){L.to=l.to;L.km+=l.e.km;L.h+=hrs(l.e,S.veh);}else g.push({line:l.e.line,from:l.from,to:l.to,km:l.e.km,h:hrs(l.e,S.veh)});}
   const risky=act.legs.filter(l=>l.e.fl.includes('s')||(l.e.fl.includes('h')&&l.e.cls!=='T'));
@@ -445,8 +453,47 @@ async function liveStatus(){
   try{const r=await fetch('status.json?t='+Math.floor(Date.now()/3e5),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
     const now=Date.now(),n={};for(const [k,v] of Object.entries(j.segments||{})){if(v&&['open','caution','closed'].includes(v.state)&&!(v.expires&&new Date(v.expires)<now))n[k]=v;}
     ST=n;STMETA=j;}catch(e){}
+  GEO.filter();
   update();renderStat();}
 setInterval(liveStatus,5*60*1000);
+// ---------- geographic map (MapLibre + OpenFreeMap), loaded on first use
+const GEO=(()=>{let gm=null,ready=false,loading=null,want=null,byId={};const cssCol=v=>{const d=document.createElement('i');d.style.color=v;document.body.appendChild(d);const c=getComputedStyle(d).color;d.remove();return c;};
+  const lineCol=()=>['match',['get','line'],...Object.keys(LINES).flatMap(k=>[k,cssCol(col(k))]),'#888'];
+  const visIds=()=>R.filter(e=>lvlOf(e)<=S.lvl&&!S.hide.includes(e.line)).map(ekey);
+  function load(){if(loading)return loading;
+    const css=document.createElement('link');css.rel='stylesheet';css.href='https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css';document.head.appendChild(css);
+    loading=Promise.all([new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js';sc.onload=ok;sc.onerror=()=>no(new Error('map library'));document.head.appendChild(sc);}),
+      fetch('geo/segments.geojson').then(r=>{if(!r.ok)throw new Error('road shapes');return r.json();})]).then(([,data])=>new Promise(ok=>{
+      gm=new maplibregl.Map({container:'geo',style:'https://tiles.openfreemap.org/styles/liberty',bounds:[[80.0,26.3],[88.3,30.5]],fitBoundsOptions:{padding:20},attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
+      gm.touchZoomRotate.disableRotation();gm.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
+      gm.on('load',()=>{
+        const segs={type:'FeatureCollection',features:data.features.filter(f=>f.geometry.type==='LineString')},pts={type:'FeatureCollection',features:data.features.filter(f=>f.geometry.type==='Point'&&N[f.properties.id]).map(f=>({...f,properties:{...f.properties,big:N[f.properties.id][3]===1||N[f.properties.id][3]===2?1:0,hq:HQ.has(f.properties.id)?1:0}}))};
+        byId=Object.fromEntries(segs.features.map(x=>[x.properties.id,x]));gm.addSource('seg',{type:'geojson',data:segs});gm.addSource('pts',{type:'geojson',data:pts});
+        gm.addSource('rt',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+        const W=['match',['get','cls'],'T',4,'P',3,2];
+        gm.addLayer({id:'rt-alt',type:'line',source:'rt',filter:['==',['get','k'],'alt'],paint:{'line-color':cssCol('var(--hl2)'),'line-width':['+',W,6],'line-dasharray':[1,2],'line-opacity':.8},layout:{'line-cap':'round'}});
+        gm.addLayer({id:'rt-act',type:'line',source:'rt',filter:['==',['get','k'],'act'],paint:{'line-color':'#ffcf1f','line-width':['+',W,9],'line-opacity':.9},layout:{'line-cap':'round','line-join':'round'}});
+        gm.addLayer({id:'seg',type:'line',source:'seg',paint:{'line-color':lineCol(),'line-width':W,'line-opacity':['case',['==',['get','shape'],'straight'],.55,1]},layout:{'line-cap':'round','line-join':'round'}});
+        gm.addLayer({id:'seg-st',type:'line',source:'seg',filter:['in',['get','id'],['literal',[]]],paint:{'line-color':['match',['get','id'],'',"#000",cssCol('var(--ew)')],'line-width':['+',W,3],'line-dasharray':[1,1]}});
+        gm.addLayer({id:'seg-hit',type:'line',source:'seg',paint:{'line-color':'#000','line-opacity':0,'line-width':14}});
+        gm.addLayer({id:'pts',type:'circle',source:'pts',paint:{'circle-radius':['case',['==',['get','big'],1],5,['==',['get','hq'],1],3.5,2.5],'circle-color':'#fff','circle-stroke-color':'#14201b','circle-stroke-width':['case',['==',['get','big'],1],2,1.3]}});
+        gm.addLayer({id:'pts-lbl',type:'symbol',source:'pts',minzoom:8.5,filter:['any',['==',['get','big'],1],['==',['get','hq'],1]],layout:{'text-field':['get','name'],'text-font':['Noto Sans Bold'],'text-size':['case',['==',['get','big'],1],13,11],'text-offset':[0,.9],'text-anchor':'top','text-optional':true},paint:{'text-color':'#14201b','text-halo-color':'#fff','text-halo-width':1.5}});
+        gm.on('click','pts',ev=>{const id=ev.features[0].properties.id;pickPlace(id);});
+        gm.on('click','seg-hit',ev=>{if(gm.queryRenderedFeatures(ev.point,{layers:['pts']}).length)return;const k=ev.features[0].properties.id;const e=R.find(x=>ekey(x)===k);if(e){selE=e.i;renderStat();$('#statSec').open=true;}});
+        for(const l of ['pts','seg-hit']){gm.on('mouseenter',l,()=>gm.getCanvas().style.cursor='pointer');gm.on('mouseleave',l,()=>gm.getCanvas().style.cursor='');}
+        ready=true;ok();});}));
+    return loading;}
+  function route(act,other){want=[act,other];if(!ready)return;
+    const feats=[];for(const [r,k] of [[other,'alt'],[act,'act']]) if(r) for(const l of r.legs){const x=byId[ekey(l.e)];if(x)feats.push({...x,properties:{...x.properties,k}});}
+    gm.getSource('rt').setData({type:'FeatureCollection',features:feats});
+    if(act&&S.view==='geo'){const b=new maplibregl.LngLatBounds();feats.forEach(x=>x.geometry.coordinates.forEach(c=>b.extend(c)));if(!b.isEmpty())gm.fitBounds(b,{padding:50,maxZoom:10,duration:600});}}
+  function filter(){if(!ready)return;const ids=visIds();gm.setFilter('seg',['in',['get','id'],['literal',ids]]);gm.setFilter('seg-hit',['in',['get','id'],['literal',ids]]);
+    const st=Object.keys(ST).filter(k=>ST[k].state!=='open');gm.setFilter('seg-st',['in',['get','id'],['literal',st]]);
+    gm.setPaintProperty('seg-st','line-color',['match',['get','id'],...(st.length?st.flatMap(k=>[k,ST[k].state==='closed'?cssCol('var(--ew)'):cssCol('var(--hl2)')]):['',"#000"]),'#000']);}
+  async function show(on){S.view=on?'geo':'metro';$('#geo').hidden=!on;$('#map').style.visibility=on?'hidden':'';$$('#vsw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.view));$('#zoomM').hidden=on;
+    try{localStorage.setItem('nrn-view',S.view);}catch(e){}
+    if(on){$('#geoMsg').textContent='Loading map…';$('#geoMsg').hidden=false;try{await load();$('#geoMsg').hidden=true;gm.resize();filter();if(want)route(...want);}catch(err){$('#geoMsg').textContent='Could not load the map ('+err.message+'). Check your connection and try again.';}}}
+  return {route,filter,show};})();
 function save(){try{if(S.from&&S.to)history.replaceState(null,'','#r-'+S.from+'-'+S.to+'-'+S.veh);localStorage.setItem('nhr',JSON.stringify({veh:S.veh,lvl:S.lvl,lay:S.lay,hide:S.hide}));}catch(e){}}
 
 // ---------- start: restore remembered settings and any shared route
@@ -461,7 +508,8 @@ const openMenu=()=>{drawer.hidden=scrim.hidden=false;menuB.setAttribute('aria-ex
 const closeMenu=()=>{drawer.hidden=scrim.hidden=true;menuB.setAttribute('aria-expanded','false');menuB.focus();};
 menuB.onclick=openMenu;$('#vchip').onclick=openMenu;$('#menuX').onclick=closeMenu;scrim.onclick=closeMenu;
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!drawer.hidden)closeMenu();});
-layers();select(S.sel);update();renderStat();liveStatus();$('#ver').textContent=NET.version;
+$('#vsw').onclick=ev=>{const b=ev.target.closest('button');if(b)GEO.show(b.dataset.v==='geo');};
+layers();select(S.sel);update();renderStat();liveStatus();try{if(localStorage.getItem('nrn-view')==='geo')GEO.show(true);}catch(e){}$('#ver').textContent=NET.version;
 if(S.from&&S.to){const xs=[N[S.from][1],N[S.to][1]],ys=[N[S.from][2],N[S.to][2]],r=map.getBoundingClientRect(),asp=r.height/Math.max(r.width,1);let w=Math.max(Math.max(...xs)-Math.min(...xs)+260,700),h=w*asp;const hh=Math.max(...ys)-Math.min(...ys)+200;if(h<hh){h=hh;w=h/asp;}V={x:(xs[0]+xs[1])/2-w/2,y:(ys[0]+ys[1])/2-h/2,w,h};setV();}
 }
 </script>

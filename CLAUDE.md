@@ -83,6 +83,12 @@ Update job (to build, e.g. `updater/update.py` + `.github/workflows/status.yml`)
 5. **Publish**: commit `status.json` only if it changed.
 Site must show: "© OpenStreetMap contributors" (ODbL) and a disclaimer that statuses are automated and best-effort.
 
+## Geographic map (Phase 2)
+- `site/geo/segments.geojson`: real road shape per segment id `a-b` (+ a Point per place), built by `osm-pipeline/export_shapes.py`
+  (stdlib only) in the GitHub Action **Build road shapes from OpenStreetMap** (`.github/workflows/osm-shapes.yml`, run by hand after
+  editing network.json). It downloads the HOT OSM GeoPackage, commits the file and re-runs the Pages publish. Report: `osm-pipeline/shapes_report.txt`.
+- Page: "Metro | Map" switch on the map; Map view lazy-loads MapLibre GL 5 (unpkg) with OpenFreeMap `liberty` style. Code in the `GEO` module of index.html.
+
 ## OSM pipeline (osm-pipeline/)
 Input: HOT OSM export `roads.gpkg` (Nepal roads, ~617k features, ~440 MB — **not included**; owner has the zip
 `hotosm_npl_roads_osm_gpkg.zip`, or download from data.humdata.org dataset `hotosm_npl_roads`). Place it in this folder.
