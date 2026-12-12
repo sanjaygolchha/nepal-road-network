@@ -97,7 +97,7 @@ button,input,select{font:inherit;color:inherit}
 #map .tag text{stroke:none;font:600 8.5px Overpass,sans-serif;fill:var(--muted)}
 #map.nojx .jx{display:none}
 #map.noterr #terr{display:none}
-#geo{position:absolute;inset:0}#geo[hidden],.zoom[hidden],.geomsg[hidden]{display:none}
+#geo{position:absolute;inset:0}#geo[hidden],.zoom[hidden],.geomsg[hidden],.legend-mini[hidden]{display:none}
 .geomsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px 14px;font-size:14px;max-width:80%}
 .vsw{position:absolute;right:10px;top:10px;display:flex;border:1px solid var(--rule);border-radius:9px;overflow:hidden;background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.15);z-index:3}.vsw button{border:0;background:none;padding:6px 12px;min-height:34px;font-size:13px;font-weight:600;cursor:pointer}.vsw button[aria-pressed=true]{background:var(--brand2);color:#fff}
 .maplibregl-ctrl-group button{width:34px;height:34px}
@@ -490,7 +490,7 @@ const GEO=(()=>{let gm=null,ready=false,loading=null,want=null,byId={};const css
   function filter(){if(!ready)return;const ids=visIds();gm.setFilter('seg',['in',['get','id'],['literal',ids]]);gm.setFilter('seg-hit',['in',['get','id'],['literal',ids]]);
     const st=Object.keys(ST).filter(k=>ST[k].state!=='open');gm.setFilter('seg-st',['in',['get','id'],['literal',st]]);
     gm.setPaintProperty('seg-st','line-color',['match',['get','id'],...(st.length?st.flatMap(k=>[k,ST[k].state==='closed'?cssCol('var(--ew)'):cssCol('var(--hl2)')]):['',"#000"]),'#000']);}
-  async function show(on){S.view=on?'geo':'metro';$('#geo').hidden=!on;$('#map').style.visibility=on?'hidden':'';$$('#vsw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.view));$('#zoomM').hidden=on;
+  async function show(on){S.view=on?'geo':'metro';$('#geo').hidden=!on;$('#map').style.visibility=on?'hidden':'';$$('#vsw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.view));$('#zoomM').hidden=on;$('#hintMini').hidden=on;
     try{localStorage.setItem('nrn-view',S.view);}catch(e){}
     if(on){$('#geoMsg').textContent='Loading map…';$('#geoMsg').hidden=false;try{await load();$('#geoMsg').hidden=true;gm.resize();filter();if(want)route(...want);}catch(err){$('#geoMsg').textContent='Could not load the map ('+err.message+'). Check your connection and try again.';}}}
   return {route,filter,show};})();
