@@ -17,7 +17,8 @@ NET = json.load(open(os.path.join(ROOT, 'site', 'network.json'), encoding='utf-8
 OUT = os.path.join(ROOT, 'site', 'geo', 'segments.geojson')
 CLS = {'motorway': 1.0, 'trunk': 1.0, 'trunk_link': 1.0, 'primary': 1.0, 'primary_link': 1.0,
        'secondary': 1.1, 'secondary_link': 1.1, 'tertiary': 1.3, 'tertiary_link': 1.3,
-       'road': 1.6, 'unclassified': 1.6, 'track': 2.2}
+       'road': 1.6, 'unclassified': 1.6, 'track': 2.2, 'construction': 1.2, 'proposed': 1.5}
+PLANNED_ONLY = {'construction', 'proposed'}  # usable only when tracing an under-construction / planned segment
 t0 = time.time()
 log = lambda *a: print(round(time.time() - t0, 1), *a, flush=True)
 
@@ -72,7 +73,7 @@ for pts, hw in ways:
     for i in range(1, len(pts)):
         seg += hav(pts[i - 1], pts[i])
         if cnt[pts[i]] > 1 or i == len(pts) - 1:
-            k = len(SEG); SEG.append((seg, w, pts[start:i + 1]))
+            k = len(SEG); SEG.append((seg, w, pts[start:i + 1], hw in PLANNED_ONLY))
             adj.setdefault(pts[start], []).append((pts[i], k)); adj.setdefault(pts[i], []).append((pts[start], k))
             start = i; seg = 0.0
 del ways, cnt
@@ -96,7 +97,8 @@ pos = {k: P.get(k) or (INFO[k]['lon'], INFO[k]['lat']) for k in N}
 grid = {}
 for p, es in adj.items():
     if comp[p] != BIG: continue
-    best = min(SEG[k][1] for _, k in es)
+    if all(SEG[k][3] for _, k in es): continue
+    best = min(SEG[k][1] for _, k in es if not SEG[k][3])
     grid.setdefault((int(p[0] * 20), int(p[1] * 20)), []).append((p, best))
 snap = {}
 for k, pt in pos.items():
@@ -110,7 +112,7 @@ for k, pt in pos.items():
 log('snapped', sum(1 for v in snap.values() if v), 'of', len(snap))
 
 
-def route(a, b, limit):
+def route(a, b, limit, planned=False):
     s, t = snap.get(a), snap.get(b)
     if not s or not t: return None
     dist = {s: 0}; prev = {}; pq = [(0, s)]; seen = set()
@@ -121,7 +123,8 @@ def route(a, b, limit):
         if u == t: break
         if d > limit: return None
         for v, k in adj[u]:
-            nd = d + SEG[k][0] * SEG[k][1]
+            if SEG[k][3] and not planned: continue
+            nd = d + SEG[k][0] * (SEG[k][1] if planned or not SEG[k][3] else 9)
             if nd < dist.get(v, 1e18): dist[v] = nd; prev[v] = (u, k); heapq.heappush(pq, (nd, v))
     if t not in prev: return None
     line = [t]; L = 0.0; x = t
@@ -152,15 +155,15 @@ for e in E:
     if 'o' in (e.get('fl') or ''): continue
     a, b, fl = e['a'], e['b'], e.get('fl') or ''
     props = {'id': a + '-' + b, 'line': e['line'], 'cls': e['cls'], 'fl': fl, 'km': e['km']}
-    geom = None
-    if not any(f in fl for f in 'gux'):
-        r = route(a, b, max(e['km'] * 4, 80))
-        if r and 0.5 <= r[1] / max(e['km'], 1) <= 2.0:
-            geom = simplify(r[0]); props['shape'] = 'osm'; n_osm += 1
-        else:
-            rep.append(f"straight {N[a][0]}–{N[b][0]}: " + ('no OSM route' if not r else f"OSM {r[1]:.0f} km vs {e['km']} km"))
-    if geom is None:
-        geom = [snap.get(a) or pos[a], snap.get(b) or pos[b]]; props['shape'] = 'straight'
+    planned = any(f in fl for f in 'gux')
+    r = route(a, b, max(e['km'] * 4, 80), planned)
+    ratio = r[1] / max(e['km'], 1) if r else 0
+    if r and 0.5 <= ratio <= 2.0:
+        geom = simplify(r[0]); props['shape'] = 'planned' if planned else 'osm'; n_osm += 1
+    else:
+        props['shape'] = 'none'
+        rep.append(f"hidden on Map {N[a][0]}–{N[b][0]} ({e['line']}{', planned' if planned else ''}): " + ('no OSM route' if not r else f"OSM {r[1]:.0f} km vs {e['km']} km"))
+        continue
     feats.append({'type': 'Feature', 'properties': props, 'geometry': {'type': 'LineString', 'coordinates': rnd(geom)}})
 for k, n in N.items():
     p = snap.get(k) or pos[k]
@@ -169,6 +172,6 @@ for k, n in N.items():
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump({'type': 'FeatureCollection', 'version': NET.get('version'), 'features': feats},
           open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-summary = f"segments on OSM shapes: {n_osm}; straight lines: {len(rep)}; file {os.path.getsize(OUT) // 1024} KB"
+summary = f"segments on OSM shapes: {n_osm}; hidden on Map (no reliable alignment): {len(rep)}; file {os.path.getsize(OUT) // 1024} KB"
 open(os.path.join(HERE, 'shapes_report.txt'), 'w', encoding='utf-8').write(summary + '\n' + '\n'.join(rep) + '\n')
 log(summary)
