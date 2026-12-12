@@ -173,7 +173,7 @@ def deviation(pts, a, b):
 
 
 APPROX = {k: v for k, v in json.load(open(os.path.join(HERE, 'approx_alignments.json'), encoding='utf-8')).items() if not k.startswith('_')}
-feats = []; rep = []; audit = []; n_osm = 0; built = {}  # built: id -> (line, cells)
+feats = []; rep = []; audit = []; measure = []; n_osm = 0; built = {}  # built: id -> (line, cells)
 order = sorted([e for e in E if 'o' not in (e.get('fl') or '')], key=lambda e: any(f in (e.get('fl') or '') for f in 'gux'))
 for e in order:   # built roads first, so planned ones can be checked against them
     a, b, fl = e['a'], e['b'], e.get('fl') or ''
@@ -182,6 +182,8 @@ for e in order:   # built roads first, so planned ones can be checked against th
     planned = any(f in fl for f in 'gux')
     r = route(a, b, max(e['km'] * 4, 80), planned)
     ratio = r[1] / max(e['km'], 1) if r else 0
+    gap_only = planned and not any(f in fl for f in 'ux')   # road built except a bridge
+    if r and e.get('src') != 'osm': measure.append(f"{sid}\t{r[1]:.0f}\t{e['km']}\t{e.get('src')}\t{nm}")
     why = None
     if not r: why = 'no OSM route'
     elif not 0.5 <= ratio <= 2.0: why = f"OSM {r[1]:.0f} km vs {e['km']} km"
@@ -191,7 +193,7 @@ for e in order:   # built roads first, so planned ones can be checked against th
             other = set().union(*[c for i, (ln, c) in built.items()]) if built else set()
             shared = len(cs & other) / max(len(cs), 1); conshare = r[2] / max(r[1], 1e-9)
             if shared > 0.25: why = f"would run {shared:.0%} along existing highways (construction alignment only {conshare:.0%})"
-            elif conshare < 0.3: why = f"only {conshare:.0%} of the path is mapped as under construction"
+            elif conshare < 0.3 and not gap_only: why = f"only {conshare:.0%} of the path is mapped as under construction"
             else: audit.append(f"planned ok {nm}: {conshare:.0%} on construction ways, {shared:.0%} shared")
         else:
             for i, (ln, c) in built.items():
@@ -217,5 +219,5 @@ os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump({'type': 'FeatureCollection', 'version': NET.get('version'), 'features': feats},
           open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 summary = f"segments on OSM shapes: {n_osm}; hidden on Map (no reliable alignment): {len(rep)}; file {os.path.getsize(OUT) // 1024} KB"
-open(os.path.join(HERE, 'shapes_report.txt'), 'w', encoding='utf-8').write(summary + '\n\nHIDDEN\n' + '\n'.join(rep) + '\n\nAUDIT\n' + '\n'.join(audit) + '\n')
+open(os.path.join(HERE, 'shapes_report.txt'), 'w', encoding='utf-8').write(summary + '\n\nHIDDEN\n' + '\n'.join(rep) + '\n\nAUDIT\n' + '\n'.join(audit) + '\n\nMEASURED (id, OSM km, network km, source, name)\n' + '\n'.join(measure) + '\n')
 log(summary)
