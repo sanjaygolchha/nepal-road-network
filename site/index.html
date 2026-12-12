@@ -386,7 +386,7 @@ function showPlace(){const id=S.sel;if(!id){$('#place').innerHTML='<p class="not
 const tip=$('#tip'),mapw=$('#mapw');
 function showTip(i,ev){const e=E[i],inf=[INFO[e.a],INFO[e.b]];const grade=inf[0].alt&&inf[1].alt&&e.km?Math.abs(inf[0].alt-inf[1].alt)/(e.km*10):null;
   tip.innerHTML=`<h4><i style="background:${col(e.line)}"></i>${esc(LINES[e.line][0])}</h4><div>${esc(nm(e.a))} – ${esc(nm(e.b))} · <b>${e.km} km</b></div>
-  <div class="k">${esc(cond(e))}</div>${ST[ekey(e)]?`<div style="margin-top:4px"><span class="st ${esc(ST[ekey(e)].state)}">${esc(ST[ekey(e)].state)}</span> <span class="k">${esc(ST[ekey(e)].note||'')}${ST[ekey(e)].updated?' · '+esc(ago(ST[ekey(e)].updated)):''}</span></div>`:''}
+  <div class="k">${esc(cond(e))}</div>${GEO.approx(ekey(e))?'<div class="k" style="margin-top:4px"><b>Approximate line:</b> hand-drawn from published route descriptions, not surveyed.</div>':''}${ST[ekey(e)]?`<div style="margin-top:4px"><span class="st ${esc(ST[ekey(e)].state)}">${esc(ST[ekey(e)].state)}</span> <span class="k">${esc(ST[ekey(e)].note||'')}${ST[ekey(e)].updated?' · '+esc(ago(ST[ekey(e)].updated)):''}</span></div>`:''}
   <div class="k">Distance ${e.src==='osm'?'measured on OpenStreetMap':e.src==='checked'?'checked against a road-distance map':'estimated'}</div>${grade!=null?`<div class="k">Average gradient ≈ ${grade.toFixed(1)}% (${inf[0].alt.toLocaleString()} m → ${inf[1].alt.toLocaleString()} m)</div>`:''}
   <div class="chips">${VEH.map(v=>{const w=why(e,v.id);return `<span class="chip${w?' no':''}" title="${esc(w||'suitable')}">${vIcon(v)}${v.name}</span>`;}).join('')}</div>
   ${why(e,S.veh)?`<div class="k" style="margin-top:4px">Not for ${VBY[S.veh].name.toLowerCase()}: ${esc(why(e,S.veh))}</div>`:''}`;
@@ -438,7 +438,7 @@ function update(){
 function renderStat(){const box=$('#stat');const list=R.filter(e=>ST[ekey(e)]&&ST[ekey(e)].state!=='open');
   let h='';
   if(selE!=null){const e=E[selE],s=ST[ekey(e)];
-    h+=`<div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px"><i style="width:12px;height:12px;border-radius:3px;flex:none;background:${col(e.line)}"></i>${esc(LINES[e.line][0])}</div><div style="font-weight:600;margin-top:2px">${esc(nm(e.a))} – ${esc(nm(e.b))} · ${e.km} km</div><div class="note" style="margin:2px 0 6px">${esc(cond(e))}</div>`;
+    h+=`<div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px"><i style="width:12px;height:12px;border-radius:3px;flex:none;background:${col(e.line)}"></i>${esc(LINES[e.line][0])}</div><div style="font-weight:600;margin-top:2px">${esc(nm(e.a))} – ${esc(nm(e.b))} · ${e.km} km</div><div class="note" style="margin:2px 0 6px">${esc(cond(e))}</div>${GEO.approx(ekey(e))?'<div class="k" style="margin-top:4px"><b>Approximate line:</b> hand-drawn from published route descriptions, not surveyed.</div>':''}`;
     h+=s?`<span class="st ${esc(s.state)}">${esc(s.state)}</span> <span class="note">${esc(s.note||'')}</span>${srcLine(s)}`:'<span class="note">No status reported for this road.</span>';
   } else h+='<p class="note" style="margin:0">Click any road on the map to see its status.</p>';
   h+=list.length?`<ul class="slist">${list.map(e=>{const s=ST[ekey(e)];return `<li><button type="button" data-i="${e.i}"><span><span class="st ${esc(s.state)}">${esc(s.state)}</span> ${esc(nm(e.a))} – ${esc(nm(e.b))}</span><small>${esc(s.note||'')}${s.updated?' · '+esc(ago(s.updated)):''}</small></button></li>`;}).join('')}</ul>`:`<p class="note">${STMETA?'No closures or cautions detected'+(STMETA.updated?' (checked '+esc(ago(STMETA.updated))+')':'')+'.':'Automatic road status is not switched on yet.'} This is not a complete list; check official sources before you travel.</p>`;
@@ -474,7 +474,7 @@ const GEO=(()=>{let gm=null,ready=false,loading=null,want=null,byId={};const css
         gm.addLayer({id:'rt-alt',type:'line',source:'rt',filter:['==',['get','k'],'alt'],paint:{'line-color':cssCol('var(--hl2)'),'line-width':['+',W,6],'line-dasharray':[1,2],'line-opacity':.8},layout:{'line-cap':'round'}});
         gm.addLayer({id:'rt-act',type:'line',source:'rt',filter:['==',['get','k'],'act'],paint:{'line-color':'#ffcf1f','line-width':['+',W,9],'line-opacity':.9},layout:{'line-cap':'round','line-join':'round'}});
         gm.addLayer({id:'seg',type:'line',source:'seg',paint:{'line-color':lineCol(),'line-width':W},layout:{'line-cap':'round','line-join':'round'}});
-        gm.addLayer({id:'seg-pl',type:'line',source:'seg',paint:{'line-color':lineCol(),'line-width':W,'line-dasharray':[2,1.5],'line-opacity':.85},layout:{'line-join':'round'}});
+        gm.addLayer({id:'seg-pl',type:'line',source:'seg',paint:{'line-color':lineCol(),'line-width':W,'line-dasharray':['case',['==',['get','shape'],'approx'],['literal',[1,2]],['literal',[2,1.5]]],'line-opacity':['case',['==',['get','shape'],'approx'],.7,.85]},layout:{'line-join':'round'}});
         gm.addLayer({id:'seg-st',type:'line',source:'seg',filter:['in',['get','id'],['literal',[]]],paint:{'line-color':['match',['get','id'],'',"#000",cssCol('var(--ew)')],'line-width':['+',W,3],'line-dasharray':[1,1]}});
         gm.addLayer({id:'seg-hit',type:'line',source:'seg',paint:{'line-color':'#000','line-opacity':0,'line-width':14}});
         gm.addLayer({id:'pts',type:'circle',source:'pts',paint:{'circle-radius':['case',['==',['get','big'],1],5,['==',['get','hq'],1],3.5,2.5],'circle-color':'#fff','circle-stroke-color':'#14201b','circle-stroke-width':['case',['==',['get','big'],1],2,1.3]}});
@@ -492,13 +492,14 @@ const GEO=(()=>{let gm=null,ready=false,loading=null,want=null,byId={};const css
     const feats=[];for(const [r,k] of [[other,'alt'],[act,'act']]) if(r) for(const l of r.legs){const x=byId[ekey(l.e)];if(x)feats.push({...x,properties:{...x.properties,k}});}
     gm.getSource('rt').setData({type:'FeatureCollection',features:feats});
     if(act&&S.view==='geo'){const b=new maplibregl.LngLatBounds();feats.forEach(x=>x.geometry.coordinates.forEach(c=>b.extend(c)));if(!b.isEmpty())gm.fitBounds(b,{padding:50,maxZoom:10,duration:600});}}
-  function filter(){if(!ready)return;const ids=visIds(),inV=['in',['get','id'],['literal',ids]],pl=['==',['get','shape'],'planned'];gm.setFilter('seg',['all',inV,['!',pl]]);gm.setFilter('seg-pl',['all',inV,pl]);gm.setFilter('seg-hit',inV);
+  function filter(){if(!ready)return;const ids=visIds(),inV=['in',['get','id'],['literal',ids]],pl=['in',['get','shape'],['literal',['planned','approx']]];gm.setFilter('seg',['all',inV,['!',pl]]);gm.setFilter('seg-pl',['all',inV,pl]);gm.setFilter('seg-hit',inV);
     const st=Object.keys(ST).filter(k=>ST[k].state!=='open');gm.setFilter('seg-st',['in',['get','id'],['literal',st]]);
     gm.setPaintProperty('seg-st','line-color',['match',['get','id'],...(st.length?st.flatMap(k=>[k,ST[k].state==='closed'?cssCol('var(--ew)'):cssCol('var(--hl2)')]):['',"#000"]),'#000']);}
   async function show(on){S.view=on?'geo':'metro';$('#geo').hidden=!on;$('#map').style.visibility=on?'hidden':'';$$('#vsw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.view));$('#zoomM').hidden=on;$('#hintMini').hidden=on;
     try{localStorage.setItem('nrn-view',S.view);}catch(e){}
     if(on){$('#geoMsg').textContent='Loading map…';$('#geoMsg').hidden=false;try{await load();$('#geoMsg').hidden=true;gm.resize();filter();if(want)route(...want);}catch(err){$('#geoMsg').textContent='Could not load the map ('+err.message+'). Check your connection and try again.';}}}
-  return {route,filter,show};})();
+  const approx=id=>S.view==='geo'&&byId[id]&&byId[id].properties.shape==='approx';
+  return {route,filter,show,approx};})();
 function save(){try{history.replaceState(null,'',S.from&&S.to?'#r-'+S.from+'-'+S.to+'-'+S.veh:location.pathname+location.search);localStorage.setItem('nhr',JSON.stringify({veh:S.veh,lvl:S.lvl,lay:S.lay,hide:S.hide}));}catch(e){}}
 
 // ---------- start: restore remembered settings and any shared route

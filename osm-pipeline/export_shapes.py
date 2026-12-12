@@ -172,6 +172,7 @@ def deviation(pts, a, b):
     return max(abs((y2 - y1) * x - (x2 - x1) * y + x2 * y1 - y2 * x1) / L for x, y in pts) / L
 
 
+APPROX = {k: v for k, v in json.load(open(os.path.join(HERE, 'approx_alignments.json'), encoding='utf-8')).items() if not k.startswith('_')}
 feats = []; rep = []; audit = []; n_osm = 0; built = {}  # built: id -> (line, cells)
 order = sorted([e for e in E if 'o' not in (e.get('fl') or '')], key=lambda e: any(f in (e.get('fl') or '') for f in 'gux'))
 for e in order:   # built roads first, so planned ones can be checked against them
@@ -199,6 +200,11 @@ for e in order:   # built roads first, so planned ones can be checked against th
             dv = deviation(r[0], snap[a], snap[b])
             if dv > 0.8 and ratio > 1.4: audit.append(f"CHECK detour: {nm} strays {dv:.1f}x off the direct line, {ratio:.1f}x longer")
             built[sid] = (e['line'], cs)
+    if why and planned and sid in APPROX:
+        rep.append(f"approximate line {nm}: hand-drawn ({why})")
+        props['shape'] = 'approx'; n_osm += 1
+        feats.append({'type': 'Feature', 'properties': props, 'geometry': {'type': 'LineString', 'coordinates': rnd([(lon, lat) for lat, lon in APPROX[sid]])}})
+        continue
     if why:
         rep.append(f"hidden on Map {nm}{' [planned]' if planned else ''}: {why}"); continue
     props['shape'] = 'planned' if planned else 'osm'; n_osm += 1

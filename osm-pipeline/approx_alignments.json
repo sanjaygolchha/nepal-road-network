@@ -1,0 +1,10 @@
+{
+  "_note": "Hand-drawn APPROXIMATE alignments for planned roads that OpenStreetMap does not map yet. Points are [lat, lon] through towns/areas named in published route descriptions (Fast Track project office reports, Madan Bhandari Highway alignment: Bahundangi-Dharan-Chatara-Gaighat-Sindhulimadi-Hetauda-Gaindakot-Ramdi-Tamghas-Pyuthan-Surkhet-Dadeldhura). Shown dashed and labelled approximate. Edit freely; re-run the shape job afterwards.",
+  "ktm-nij": [[27.700,85.320],[27.660,85.300],[27.636,85.299],[27.600,85.270],[27.550,85.250],[27.480,85.225],[27.420,85.200],[27.352,85.180],[27.280,85.170],[27.180,85.170]],
+  "bnd-gai": [[26.750,87.850],[26.725,87.700],[26.735,87.520],[26.790,87.330],[26.820,87.161],[26.800,86.950],[26.790,86.700]],
+  "gai-sin": [[26.790,86.700],[26.850,86.500],[26.940,86.320],[27.040,86.120],[27.150,85.990],[27.210,85.910]],
+  "het-glm": [[27.430,85.030],[27.560,84.800],[27.726,84.600],[27.733,84.340],[27.800,84.060],[27.860,83.850],[27.910,83.640],[28.000,83.440],[28.070,83.250]],
+  "glm-rlp": [[28.070,83.250],[28.080,83.050],[28.099,82.860],[28.246,82.730],[28.344,82.595]],
+  "rlp-sal": [[28.344,82.595],[28.360,82.400],[28.375,82.160]],
+  "sur-dad": [[28.600,81.620],[28.700,81.350],[28.814,81.112],[28.950,80.870],[29.120,80.660],[29.300,80.590]]
+}
