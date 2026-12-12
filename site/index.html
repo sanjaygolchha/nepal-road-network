@@ -203,7 +203,7 @@ button,input,select{font:inherit;color:inherit}
 </div>
 
 <script>
-fetch('network.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(start).catch(err=>{const el=document.getElementById('res');if(el)el.textContent='Could not load the road network ('+err.message+'). Please reload the page.';});
+fetch('network.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(start).catch(err=>{const el=document.getElementById('res');if(el)el.textContent='Could not load the road network ('+err.message+'). Please reload the page.';});
 function start(NET){
 const LINES=NET.LINES,N=NET.N,INFO=NET.INFO,AIR=NET.AIR;
 const E=NET.E.map((e,i)=>({...e,fl:e.fl||'',d:e.d||'b',i,pts:[[N[e.a][1],N[e.a][2]],...(e.via||[]),[N[e.b][1],N[e.b][2]]]}));
@@ -463,7 +463,7 @@ const GEO=(()=>{let gm=null,ready=false,loading=null,want=null,byId={};const css
   function load(){if(loading)return loading;
     const css=document.createElement('link');css.rel='stylesheet';css.href='https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css';document.head.appendChild(css);
     loading=Promise.all([new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js';sc.onload=ok;sc.onerror=()=>no(new Error('map library'));document.head.appendChild(sc);}),
-      fetch('geo/segments.geojson').then(r=>{if(!r.ok)throw new Error('road shapes');return r.json();})]).then(([,data])=>new Promise(ok=>{
+      fetch('geo/segments.geojson',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('road shapes');return r.json();})]).then(([,data])=>new Promise(ok=>{
       gm=new maplibregl.Map({container:'geo',style:'https://tiles.openfreemap.org/styles/liberty',bounds:[[80.0,26.3],[88.3,30.5]],fitBoundsOptions:{padding:20},attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
       gm.touchZoomRotate.disableRotation();gm.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
       gm.on('load',()=>{
