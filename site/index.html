@@ -225,7 +225,7 @@ const vIcon=v=>`<svg viewBox="-1 -1 34 20" aria-hidden="true" fill="none" stroke
 const LVL=['','Trunk only','+ National highways','+ District roads','All, incl. seasonal & planned'];
 
 // ---------- state
-const S={veh:'bt',lvl:3,mon:false,from:'brg',to:'pok',focus:'q',sel:'ktm',hide:[],lay:{gaps:true,air:true,bord:true,km:true,terr:true,jx:true}};
+const S={veh:'bt',lvl:3,mon:false,from:null,to:null,focus:'q',sel:null,hide:[],lay:{gaps:true,air:true,bord:true,km:true,terr:true,jx:true}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const col=l=>`var(--${LINES[l][1]})`;
 const P=pts=>'M'+pts.map(p=>p.join(',')).join('L');
@@ -363,7 +363,7 @@ function select(id){S.sel=id;$$('#nodes .stn').forEach(g=>g.classList.toggle('se
 $('#bReset').onclick=ev=>{ev.preventDefault();ev.stopPropagation();S.from=S.to=null;pickNext='from';select(null);update();};
 function pickPlace(id){select(id);if(pickNext==='from'){S.from=id;S.to=null;pickNext='to';}else{if(id!==S.from){S.to=id;pickNext='from';}}update();}
 map.addEventListener('click',ev=>{if(moved)return;const g=ev.target.closest('.stn');if(g){pickPlace(g.dataset.id);return;}
-  const h=ev.target.closest('.hit,.gp');if(h){selE=+h.dataset.i;renderStat();$('#statSec').open=true;if(ev.pointerType!=='mouse')showTip(selE,ev);}});
+  select(null);const h=ev.target.closest('.hit,.gp');if(h){selE=+h.dataset.i;renderStat();$('#statSec').open=true;if(ev.pointerType!=='mouse')showTip(selE,ev);}});
 map.addEventListener('keydown',ev=>{if(ev.key==='Enter'){const g=ev.target.closest('.stn');if(g){g.dispatchEvent(new MouseEvent('click',{bubbles:true}));}}});
 function placeFacts(id){const n=N[id],ex=n[6]||{},inf=INFO[id],air=AIRBY[id];
   const type=n[3]==='j'?'Junction':['','Metropolitan city','Sub-metro / major hub','Town'][n[3]];
@@ -438,7 +438,7 @@ function update(){
 function renderStat(){const box=$('#stat');const list=R.filter(e=>ST[ekey(e)]&&ST[ekey(e)].state!=='open');
   let h='';
   if(selE!=null){const e=E[selE],s=ST[ekey(e)];
-    h+=`<div style="font-weight:800;font-size:16px">${esc(nm(e.a))} – ${esc(nm(e.b))}</div><div class="note" style="margin:2px 0 6px">${esc(LINES[e.line][0])} · ${e.km} km · ${esc(cond(e))}</div>`;
+    h+=`<div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px"><i style="width:12px;height:12px;border-radius:3px;flex:none;background:${col(e.line)}"></i>${esc(LINES[e.line][0])}</div><div style="font-weight:600;margin-top:2px">${esc(nm(e.a))} – ${esc(nm(e.b))} · ${e.km} km</div><div class="note" style="margin:2px 0 6px">${esc(cond(e))}</div>`;
     h+=s?`<span class="st ${esc(s.state)}">${esc(s.state)}</span> <span class="note">${esc(s.note||'')}</span>${srcLine(s)}`:'<span class="note">No status reported for this road.</span>';
   } else h+='<p class="note" style="margin:0">Click any road on the map to see its status.</p>';
   h+=list.length?`<ul class="slist">${list.map(e=>{const s=ST[ekey(e)];return `<li><button type="button" data-i="${e.i}"><span><span class="st ${esc(s.state)}">${esc(s.state)}</span> ${esc(nm(e.a))} – ${esc(nm(e.b))}</span><small>${esc(s.note||'')}${s.updated?' · '+esc(ago(s.updated)):''}</small></button></li>`;}).join('')}</ul>`:`<p class="note">${STMETA?'No closures or cautions detected'+(STMETA.updated?' (checked '+esc(ago(STMETA.updated))+')':'')+'.':'Automatic road status is not switched on yet.'} This is not a complete list; check official sources before you travel.</p>`;
@@ -480,7 +480,11 @@ const GEO=(()=>{let gm=null,ready=false,loading=null,want=null,byId={};const css
         gm.addLayer({id:'pts',type:'circle',source:'pts',paint:{'circle-radius':['case',['==',['get','big'],1],5,['==',['get','hq'],1],3.5,2.5],'circle-color':'#fff','circle-stroke-color':'#14201b','circle-stroke-width':['case',['==',['get','big'],1],2,1.3]}});
         gm.addLayer({id:'pts-lbl',type:'symbol',source:'pts',minzoom:8.5,filter:['any',['==',['get','big'],1],['==',['get','hq'],1]],layout:{'text-field':['get','name'],'text-font':['Noto Sans Bold'],'text-size':['case',['==',['get','big'],1],13,11],'text-offset':[0,.9],'text-anchor':'top','text-optional':true},paint:{'text-color':'#14201b','text-halo-color':'#fff','text-halo-width':1.5}});
         gm.on('click','pts',ev=>{const id=ev.features[0].properties.id;pickPlace(id);});
-        gm.on('click','seg-hit',ev=>{if(gm.queryRenderedFeatures(ev.point,{layers:['pts']}).length)return;const k=ev.features[0].properties.id;const e=R.find(x=>ekey(x)===k);if(e){selE=e.i;renderStat();$('#statSec').open=true;}});
+        gm.on('click','seg-hit',ev=>{if(gm.queryRenderedFeatures(ev.point,{layers:['pts']}).length)return;const k=ev.features[0].properties.id;const e=R.find(x=>ekey(x)===k);select(null);if(e){selE=e.i;renderStat();$('#statSec').open=true;}});
+        gm.on('click',ev=>{if(!gm.queryRenderedFeatures(ev.point,{layers:['pts','seg-hit']}).length)select(null);});
+        gm.on('mousemove',ev=>{const oe=ev.originalEvent;if(!oe||oe.pointerType&&oe.pointerType!=='mouse'&&oe.type!=='mousemove')return;const p=gm.queryRenderedFeatures(ev.point,{layers:['pts']});if(p.length){nodeTip(p[0].properties.id,oe);return;}
+          const sg=gm.queryRenderedFeatures(ev.point,{layers:['seg-hit']});if(sg.length){const e=R.find(x=>ekey(x)===sg[0].properties.id);if(e){showTip(e.i,oe);return;}}tip.style.display='none';});
+        gm.on('mouseout',()=>tip.style.display='none');gm.on('movestart',()=>tip.style.display='none');
         for(const l of ['pts','seg-hit']){gm.on('mouseenter',l,()=>gm.getCanvas().style.cursor='pointer');gm.on('mouseleave',l,()=>gm.getCanvas().style.cursor='');}
         ready=true;ok();});}));
     return loading;}
@@ -495,7 +499,7 @@ const GEO=(()=>{let gm=null,ready=false,loading=null,want=null,byId={};const css
     try{localStorage.setItem('nrn-view',S.view);}catch(e){}
     if(on){$('#geoMsg').textContent='Loading map…';$('#geoMsg').hidden=false;try{await load();$('#geoMsg').hidden=true;gm.resize();filter();if(want)route(...want);}catch(err){$('#geoMsg').textContent='Could not load the map ('+err.message+'). Check your connection and try again.';}}}
   return {route,filter,show};})();
-function save(){try{if(S.from&&S.to)history.replaceState(null,'','#r-'+S.from+'-'+S.to+'-'+S.veh);localStorage.setItem('nhr',JSON.stringify({veh:S.veh,lvl:S.lvl,lay:S.lay,hide:S.hide}));}catch(e){}}
+function save(){try{history.replaceState(null,'',S.from&&S.to?'#r-'+S.from+'-'+S.to+'-'+S.veh:location.pathname+location.search);localStorage.setItem('nhr',JSON.stringify({veh:S.veh,lvl:S.lvl,lay:S.lay,hide:S.hide}));}catch(e){}}
 
 // ---------- start: restore remembered settings and any shared route
 try{const m=JSON.parse(localStorage.getItem('nhr')||'null');if(m){if(VBY[m.veh])S.veh=m.veh;if(m.lvl)S.lvl=m.lvl;if(m.lay)Object.assign(S.lay,m.lay);if(Array.isArray(m.hide))S.hide=m.hide.filter(k=>LINES[k]);}}catch(e){}
