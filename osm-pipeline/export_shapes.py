@@ -3,6 +3,7 @@
 Input : HOT OSM Nepal roads GeoPackage (path as first argument, default roads.gpkg)
 Output: site/geo/segments.geojson  (one LineString per segment id "a-b", plus one Point per place)
         osm-pipeline/shapes_report.txt
+        osm-pipeline/profiles.json     (elevation every ~100 m along each built road; grades.py turns it into site/geo/grades.json)
 Standard library only (sqlite3, struct, heapq), so it runs anywhere Python 3 runs.
 """
 import sqlite3, struct, math, heapq, json, sys, os, time
@@ -11,6 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 from coords import P  # hand-checked lon/lat for place ids
+from elevation import elevations
 
 GPKG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'roads.gpkg')
 NET = json.load(open(os.path.join(ROOT, 'site', 'network.json'), encoding='utf-8'))
@@ -173,7 +175,7 @@ def deviation(pts, a, b):
 
 
 APPROX = {k: v for k, v in json.load(open(os.path.join(HERE, 'approx_alignments.json'), encoding='utf-8')).items() if not k.startswith('_')}
-feats = []; rep = []; audit = []; measure = []; n_osm = 0; built = {}  # built: id -> (line, cells)
+feats = []; profiles = {}; rep = []; audit = []; measure = []; n_osm = 0; built = {}  # built: id -> (line, cells)
 order = sorted([e for e in E if 'o' not in (e.get('fl') or '')], key=lambda e: any(f in (e.get('fl') or '') for f in 'gux'))
 for e in order:   # built roads first, so planned ones can be checked against them
     a, b, fl = e['a'], e['b'], e.get('fl') or ''
@@ -210,6 +212,8 @@ for e in order:   # built roads first, so planned ones can be checked against th
     if why:
         rep.append(f"hidden on Map {nm}{' [planned]' if planned else ''}: {why}"); continue
     props['shape'] = 'planned' if planned else 'osm'; n_osm += 1
+    if not planned:   # full-detail line, before simplifying, so hairpins keep their length
+        h, step = elevations(r[0]); profiles[sid] = {'step': round(step, 2), 'h': h}
     feats.append({'type': 'Feature', 'properties': props, 'geometry': {'type': 'LineString', 'coordinates': rnd(simplify(r[0]))}})
 for k, n in N.items():
     p = snap.get(k) or pos[k]
@@ -218,6 +222,7 @@ for k, n in N.items():
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump({'type': 'FeatureCollection', 'version': NET.get('version'), 'features': feats},
           open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+json.dump(profiles, open(os.path.join(HERE, 'profiles.json'), 'w', encoding='utf-8'), separators=(',', ':'))
 summary = f"segments on OSM shapes: {n_osm}; hidden on Map (no reliable alignment): {len(rep)}; file {os.path.getsize(OUT) // 1024} KB"
 open(os.path.join(HERE, 'shapes_report.txt'), 'w', encoding='utf-8').write(summary + '\n\nHIDDEN\n' + '\n'.join(rep) + '\n\nAUDIT\n' + '\n'.join(audit) + '\n\nMEASURED (id, OSM km, network km, source, name)\n' + '\n'.join(measure) + '\n')
 log(summary)

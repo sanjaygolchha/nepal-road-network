@@ -26,14 +26,16 @@ jobs:
           echo "GPKG=$(find roads -name '*.gpkg' | head -1)" >> "$GITHUB_ENV"
       - name: Export segment shapes
         run: python osm-pipeline/export_shapes.py "$GPKG"
+      - name: Gradients
+        run: python osm-pipeline/grades.py
       - name: Commit and publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/geo/segments.geojson osm-pipeline/shapes_report.txt
+          git add site/geo/segments.geojson osm-pipeline/shapes_report.txt osm-pipeline/profiles.json site/geo/grades.json
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
           git commit -m "Update road shapes from OpenStreetMap"
           git push
-          gh workflow run pages.yml --ref main
+          if [ "$GITHUB_REF_NAME" = main ]; then gh workflow run pages.yml --ref main; fi
