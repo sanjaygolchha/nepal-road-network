@@ -5,7 +5,7 @@ Style: green brand theme, sans-serif fonts only (no serif).
 
 ## Goal
 A free, public, fully automated Nepal highway / logistics route planner in metro-map style:
-- interactive map of the national highway network (149 places, 199 road segments)
+- interactive map of the national highway network (150 places, 200 road segments)
 - quickest / shortest route by vehicle type (4x4, car, bus, small truck, big truck)
 - live road status (open / caution / closed) updated automatically by AI from news and official sources
 - **no human moderation and zero running cost** (owner's explicit requirement)
@@ -130,4 +130,5 @@ Kamala bridge opening, and the 28 `est` distances; mobile layout check; "Report 
 ## Road popup and gradients (Dec 2026)
 - `roadFacts(e)` in index.html builds both the map popup and the "Road status" panel entry: description (`cond` + `ABOUT` per highway), avg/max gradient, climb/descent, vehicle icons (crossed = `why()`), latest update.
 - `site/geo/grades.json` comes from `osm-pipeline/grades.py`, which reads `profiles.json` (elevation every ~100 m, sampled by `elevation.py` from AWS Terrain Tiles in the road-shapes Action). Rules and exclusions are explained in grades.py; re-run it alone to change them.
-- Known error, not fixed: Khadichaur, Barhabise and Ramdi are snapped to the wrong road in segments.geojson, so Araniko Hwy distances beyond Dhulikhel are probably too long (network: Dhulikhel–Barhabise 75 km) and gradients there are hidden (`MISPLACED`).
+- 19 Dec 2026: Khadichaur, Barhabise and Ramdi moved to their real positions and junction Dolalghat (`dol`) added; Kathmandu–Kodari is now 112 km (was 135). `MISPLACED` in grades.py is empty.
+- `STRICT` in export_shapes.py keeps listed segments off tertiary short cuts; the AUDIT section of shapes_report.txt lists segments that still use many minor roads. Tansen–Ramdi has no gradient because its mapped length (27.6 km, part of it in Tansen town) does not match the 23 km used.
