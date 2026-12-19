@@ -8,7 +8,19 @@
   "https://deshsanchar.com/2026/12/19/1265590/": "2026-12-19T05:33:11Z",
   "https://deshsanchar.com/2026/12/19/1265594/": "2026-12-19T05:33:11Z",
   "https://www.onlinekhabar.com/2026/12/2079644/mahant-thakur-always-questioned-the-government-fought-tirelessly-for-madhesh": "2026-12-19T05:33:11Z",
-  "https://thehimalayantimes.com/nepal/shop-theft-near-police-office-sparks-protest-in-sarlahi": "2026-12-19T05:33:11Z"
+  "https://thehimalayantimes.com/nepal/shop-theft-near-police-office-sparks-protest-in-sarlahi": "2026-12-19T05:33:11Z",
+  "https://nepalpress.com/2026/12/19/791846/bp-highway-reconstruction-gains-momentum-work-underway-on-five-sections/": "2026-12-19T12:03:30Z",
+  "https://www.onlinekhabar.com/2026/12/2080459/physical-progress-of-bp-highway-reconstruction-45-percent": "2026-12-19T12:03:30Z",
+  "https://thehimalayantimes.com/nepal/siddhartha-highway-to-close-seven-hours-nightly-for-one-month": "2026-12-19T12:03:30Z",
+  "https://khabarhub.com/2026/19/1059755/": "2026-12-19T12:03:30Z",
+  "https://khabarhub.com/2026/19/1059753/": "2026-12-19T12:03:30Z",
+  "https://deshsanchar.com/2026/12/19/1265777/": "2026-12-19T12:03:30Z",
+  "https://english.khabarhub.com/2026/19/580004/": "2026-12-19T12:03:30Z",
+  "https://nepalnews.com/2026/12/19/dhulikhel-khawa-road-to-be-closed-from-december-25-to-december-29-for-expansion/": "2026-12-19T12:03:30Z",
+  "https://www.onlinekhabar.com/2026/12/2080394/dhulikhel-khawa-road-to-be-closed-from-december-20-where-to-stop-tippers": "2026-12-19T12:03:30Z",
+  "https://english.khabarhub.com/2026/19/579994/": "2026-12-19T12:03:30Z",
+  "https://www.onlinekhabar.com/2026/12/2080380/roads-in-the-under-construction-siddha-baba-tunnel-area-will-be-blocked-for-7-hours-daily-for-a-month": "2026-12-19T12:03:30Z",
+  "https://nepalpress.com/2026/12/19/791765/dhulikhel-khawa-road-to-be-closed-from-december-25-to-december-29-for-expansion/": "2026-12-19T12:03:30Z"
  },
  "reports": [
   {
@@ -58,6 +70,90 @@
    "published": "2026-12-19T00:34:06Z",
    "from": "2026-12-21T18:15:00Z",
    "until": "2027-01-20T18:15:00Z"
+  },
+  {
+   "segment": "btw-tan",
+   "condition": "restricted",
+   "reason": "Siddhababa Tunnel closed nightly 10 pm to 5 am",
+   "reopening": "",
+   "confidence": "high",
+   "outlet": "The Himalayan Times",
+   "url": "https://thehimalayantimes.com/nepal/siddhartha-highway-to-close-seven-hours-nightly-for-one-month",
+   "published": "2026-12-19T10:14:46Z",
+   "from": "2026-12-21T18:15:00Z",
+   "until": "2027-01-20T18:15:00Z"
+  },
+  {
+   "segment": "dhu-dol",
+   "condition": "restricted",
+   "reason": "Dhulikhel-Khawa section closed to traffic for road construction",
+   "reopening": "",
+   "confidence": "high",
+   "outlet": "Khabarhub",
+   "url": "https://english.khabarhub.com/2026/19/580004/",
+   "published": "2026-12-19T08:28:24Z",
+   "from": "2026-12-20T18:15:00Z",
+   "until": "2027-01-05T18:15:00Z"
+  },
+  {
+   "segment": "dhu-dol",
+   "condition": "restricted",
+   "reason": "Dhulikhel-Khawa section closed for construction; tippers banned, essentials diverted",
+   "reopening": "",
+   "confidence": "high",
+   "outlet": "Nepal News",
+   "url": "https://nepalnews.com/2026/12/19/dhulikhel-khawa-road-to-be-closed-from-december-25-to-december-29-for-expansion/",
+   "published": "2026-12-19T07:49:38Z",
+   "from": "2026-12-20T18:15:00Z",
+   "until": "2027-01-09T18:15:00Z"
+  },
+  {
+   "segment": "dhu-dol",
+   "condition": "restricted",
+   "reason": "Dhulikhel-Khawa section closed to traffic for road construction",
+   "reopening": "",
+   "confidence": "high",
+   "outlet": "Onlinekhabar",
+   "url": "https://www.onlinekhabar.com/2026/12/2080394/dhulikhel-khawa-road-to-be-closed-from-december-20-where-to-stop-tippers",
+   "published": "2026-12-19T07:44:35Z",
+   "from": "2026-12-20T18:15:00Z",
+   "until": "2027-01-09T18:15:00Z"
+  },
+  {
+   "segment": "btw-tan",
+   "condition": "restricted",
+   "reason": "Siddhababa Tunnel closed nightly 10 pm to 5 am for rock cutting",
+   "reopening": "",
+   "confidence": "high",
+   "outlet": "Khabarhub",
+   "url": "https://english.khabarhub.com/2026/19/579994/",
+   "published": "2026-12-19T07:13:31Z",
+   "from": "2026-12-21T18:15:00Z",
+   "until": "2027-01-21T18:15:00Z"
+  },
+  {
+   "segment": "btw-tan",
+   "condition": "restricted",
+   "reason": "Siddhababa Tunnel closed nightly 10 pm to 5 am for rock cutting",
+   "reopening": "",
+   "confidence": "high",
+   "outlet": "Onlinekhabar",
+   "url": "https://www.onlinekhabar.com/2026/12/2080380/roads-in-the-under-construction-siddha-baba-tunnel-area-will-be-blocked-for-7-hours-daily-for-a-month",
+   "published": "2026-12-19T07:03:07Z",
+   "from": "2026-12-21T18:15:00Z",
+   "until": "2027-01-20T18:15:00Z"
+  },
+  {
+   "segment": "dhu-dol",
+   "condition": "restricted",
+   "reason": "Dhulikhel-Khawa section closed for construction; tippers banned, essentials diverted",
+   "reopening": "",
+   "confidence": "high",
+   "outlet": "Nepal Press",
+   "url": "https://nepalpress.com/2026/12/19/791765/dhulikhel-khawa-road-to-be-closed-from-december-25-to-december-29-for-expansion/",
+   "published": "2026-12-19T05:45:16Z",
+   "from": "2026-12-20T18:15:00Z",
+   "until": "2027-01-09T18:15:00Z"
   }
  ]
 }
