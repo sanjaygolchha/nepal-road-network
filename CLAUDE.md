@@ -126,3 +126,8 @@ Kamala bridge opening, and the 28 `est` distances; mobile layout check; "Report 
 ## Route panel layout (Dec 2026)
 - Wide screens: tab `#paneT` on the map edge hides/shows the right pane (`.main.nopane`, remembered in localStorage `nrn-pane`); hidden, it shows the route total.
 - Phones (max-width 600, or portrait up to 900): the same pane is a bottom sheet, `#main[data-sheet=peek|half|full]`, dragged or tapped by `#grab`. Typing a town opens it full; a finished route returns it to half and fits the map.
+
+## Road popup and gradients (Dec 2026)
+- `roadFacts(e)` in index.html builds both the map popup and the "Road status" panel entry: description (`cond` + `ABOUT` per highway), avg/max gradient, climb/descent, vehicle icons (crossed = `why()`), latest update.
+- `site/geo/grades.json` comes from `osm-pipeline/grades.py`, which reads `profiles.json` (elevation every ~100 m, sampled by `elevation.py` from AWS Terrain Tiles in the road-shapes Action). Rules and exclusions are explained in grades.py; re-run it alone to change them.
+- Known error, not fixed: Khadichaur, Barhabise and Ramdi are snapped to the wrong road in segments.geojson, so Araniko Hwy distances beyond Dhulikhel are probably too long (network: Dhulikhel–Barhabise 75 km) and gradients there are hidden (`MISPLACED`).

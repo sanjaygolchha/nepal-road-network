@@ -119,14 +119,16 @@ button,input,select{font:inherit;color:inherit}
 .zoom button{width:34px;height:34px;border-radius:8px;border:1px solid var(--rule);background:var(--panel);font-size:17px;font-weight:700;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15);padding:0}
 .find{position:absolute;left:10px;top:10px;right:130px;z-index:3;display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}.find>*{pointer-events:auto}.find .cb{width:min(280px,100%)}.find .cb input{min-height:38px;padding:7px 12px;font-size:15px}
 @media(max-width:600px),(max-width:900px) and (orientation:portrait){.find{right:10px}.find .cb{width:min(280px,calc(100% - 132px))}.find .lvl{padding:1px 12px}.find .lvl input{width:96px}}
-.tip{position:absolute;z-index:5;max-width:320px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;font-size:13.5px;box-shadow:0 6px 18px rgba(0,0,0,.18);pointer-events:none;display:none}
+.tip{position:absolute;z-index:5;max-width:min(350px,calc(100% - 16px));background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;font-size:13.5px;box-shadow:0 6px 18px rgba(0,0,0,.18);pointer-events:none;display:none}
 .tip h4{margin:0 0 2px;font-size:15px;display:flex;gap:8px;align-items:center}
 .tip h4 i{width:12px;height:12px;border-radius:3px;flex:none}
 .tip .k{color:var(--muted)}
-.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-.chip{display:inline-flex;align-items:center;gap:3px;font-size:12px;padding:1px 7px 1px 4px;border-radius:999px;border:1px solid var(--rule)}
-.chip svg{width:20px;height:12px}
-.chip.no{opacity:.5;text-decoration:line-through}
+.rf{display:grid;gap:7px;margin-top:4px;font-size:13px;line-height:1.35}.rf .k{color:var(--muted)}.rf .k.s{font-size:12px}
+.rf .g{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-variant-numeric:tabular-nums}.rf .g span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.rf .g svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;color:var(--brand2)}.rf .g em{font-style:normal;color:var(--muted)}
+.rf .vs{display:flex;gap:9px;align-items:center}.rf .vs svg{width:34px;height:21px;display:block}.rf .vs .no{color:var(--muted)}.rf .vs .no g{opacity:.5}.rf .vs .no .x{stroke:var(--ew);stroke-width:2.2}
+.rf .lu{display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--rule);padding-top:7px}.rf .lu svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lu.closed>svg,.lu.closed b{color:var(--ew)}.lu.caution>svg,.lu.caution b{color:var(--hl2)}.lu.ok>svg{color:var(--brand2)}.lu.na>svg{color:var(--muted)}
 .legend-mini{position:absolute;left:12px;bottom:12px;font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--panel) 88%,transparent);padding:6px 9px;border-radius:8px;max-width:calc(100% - 90px)}
 </style>
 <section class="mapw" id="mapw" aria-label="Interactive road map">
@@ -343,7 +345,7 @@ function centerOn(id){const n=N[id];const w=Math.min(V.w,700),h=w*V0.h/V0.w;V={x
 $('#veh').innerHTML=VEH.map(v=>`<button type="button" data-v="${v.id}" aria-pressed="${v.id===S.veh}">${vIcon(v)}<span>${v.name}</span></button>`).join('');
 $('#veh').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;S.veh=b.dataset.v;$$('#veh button').forEach(x=>x.setAttribute('aria-pressed',x===b));update();};
 const lvl=$('#lvl');lvl.oninput=()=>{S.lvl=+lvl.value;update();};
-const setSeason=m=>{S.mon=m;$('#sDry').setAttribute('aria-pressed',!m);$('#sMon').setAttribute('aria-pressed',m);update();};
+const setSeason=m=>{S.mon=m;$('#sDry').setAttribute('aria-pressed',!m);$('#sMon').setAttribute('aria-pressed',m);update();renderStat();};
 $('#sDry').onclick=()=>setSeason(false);$('#sMon').onclick=()=>setSeason(true);
 
 // ---------- layers
@@ -400,14 +402,34 @@ function showPlace(){const id=S.sel;if(!id){$('#place').innerHTML='<p class="not
   <div class="btns"><button class="btn pri" type="button" id="bFrom">Route from here</button><button class="btn" type="button" id="bTo">Route to here</button></div>`;
   $('#bFrom').onclick=()=>{S.from=id;pickNext='to';update();};$('#bTo').onclick=()=>{S.to=id;pickNext='from';update();};}
 
+// ---------- road facts: shared by the map popup and the side panel
+let GR={};fetch('geo/grades.json',{cache:'no-cache'}).then(x=>x.ok?x.json():{}).then(j=>{GR=j;renderStat();}).catch(()=>{});
+const ABOUT={EW:'Nepal\'s main east–west road, across the Terai plains from Kakarbhitta to Gaddachauki',PR:'The main link between Kathmandu, Pokhara and the Terai at Narayanghat',SI:'Links Bhairahawa in the Terai with Pokhara through the Tansen hills',BP:'Links the Kathmandu side at Dhulikhel with the eastern Terai at Bardibas',TR:'The old road from Kathmandu to the Terai and the Birgunj border',AR:'Links Kathmandu with the Chinese border at Kodari',KO:'Runs north from Biratnagar through Dharan and Dhankuta to the Arun valley',ME:'Runs north from the eastern Terai through Ilam to Taplejung',RA:'Runs from Nepalgunj through Surkhet into Karnali and Jumla',RP:'Runs from the Terai at Lamahi into the Rapti hills',SE:'Serves the far-western hills north of Attariya',KG:'Follows the Kaligandaki valley north towards Mustang',PL:'Links Galchi with the Chinese border at Rasuwagadhi',MH:'East–west road through the middle hills',PO:'Runs through the southern Terai, close to the Indian border',MB:'New east–west road through the inner Terai, only partly built',SG:'Runs north from the Terai through Gaighat towards Solukhumbu',KL:'Direct hill road between Kathmandu and Hetauda',KC:'Follows the Karnali valley to Simikot and Hilsa',BC:'Follows the Bheri valley from Surkhet to Dolpa',FT:'Planned expressway between Kathmandu and the Terai'};
+const I_GRADE='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 16H18V5Z"/><path d="M15 16v-3h3"/></svg>',I_UP='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17V3M4.5 8.5L10 3l5.5 5.5"/></svg>',I_DN='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14M4.5 11.5L10 17l5.5-5.5"/></svg>';
+const I_WARN='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5L18.5 17H1.5ZM10 8v4M10 14.4v.1"/></svg>',I_STOP='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M5.5 10h9"/></svg>',I_OK='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M6.5 10.2l2.4 2.4 4.6-5"/></svg>';
+const m0=v=>Math.round(v).toLocaleString();
+function gradeRow(e){const g=GR[ekey(e)],a=INFO[e.a].alt,b=INFO[e.b].alt;
+  if(/[gux]/.test(e.fl))return '';
+  if(!g){if(!a||!b)return '';return `<div class="g"><span title="Height difference between the two ends">${b>=a?I_UP:I_DN}${m0(Math.abs(b-a))} m <em>(${m0(a)} → ${m0(b)} m)</em></span></div>`;}
+  return `<div class="g"><span title="Average gradient, and the steepest stretch of about 1 km">${I_GRADE}<em>Avg</em> ${g.avg}% <em>Max</em> <b>${g.max}%</b></span><span title="Total climb from ${esc(nm(e.a))} to ${esc(nm(e.b))}">${I_UP}${m0(g.up)} m</span><span title="Total descent from ${esc(nm(e.a))} to ${esc(nm(e.b))}">${I_DN}${m0(g.dn)} m</span></div>`;}
+function vehRow(e){const bad=VEH.map(v=>why(e,v.id));const rs=[...new Set(bad.filter(w=>w&&!w.startsWith('reported closed')))];
+  return `<div><div class="vs">${VEH.map((v,i)=>{const t=v.name+(bad[i]?': not suitable, '+bad[i]:': suitable');return `<span class="${bad[i]?'no':''}" role="img" title="${esc(t)}" aria-label="${esc(t)}">${vIcon(v).replace(/(<svg[^>]*>)(.*)<\/svg>/,bad[i]?'$1<g>$2</g><path class="x" d="M3 18L29 0"/></svg>':'$1$2</svg>')}</span>`;}).join('')}</div>${rs.length?`<div class="k s" style="margin-top:3px">${rs.map(w=>esc(w[0].toUpperCase()+w.slice(1))).join('. ')}.</div>`:''}</div>`;}
+function updRow(e,link){const s=ST[ekey(e)];
+  if(s)return `<div class="lu ${esc(s.state)}">${s.state==='closed'?I_STOP:s.state==='caution'?I_WARN:I_OK}<div><b>Latest update: ${esc(s.state)}</b><br>${esc(s.note||'')}${link?srcLine(s):s.updated?` <span class="k">${esc(ago(s.updated))}</span>`:''}</div></div>`;
+  if(/[gux]/.test(e.fl))return '';
+  const c=STMETA&&STMETA.checks,ok=c&&c.news&&c.official&&STMETA.updated;
+  return `<div class="lu ${ok?'ok':'na'}">${ok?I_OK:I_WARN}<div><b>Latest update:</b> ${ok?`no closure reported <span class="k">(checked ${esc(ago(STMETA.updated))})</span>`:'not available'}</div></div>`;}
+function roadFacts(e,link){const g=GR[ekey(e)],hilly=g&&!e.fl.includes('h')&&!/[gusxl]/.test(e.fl)&&g.max>=5;
+  const mk=e.mk&&!/[gl]/.test(e.fl)?e.mk[1]+': '+e.mk[2]:'';
+  return `<div class="rf"><div>${esc(cond(e))}${hilly?', with a steep hill section':''}.${ABOUT[e.line]?` <span class="k">${esc(ABOUT[e.line])}.</span>`:''}${mk?` <span class="k">${esc(mk)}.</span>`:''}</div>
+  ${gradeRow(e)}${vehRow(e)}
+  ${GEO.approx(ekey(e))?'<div class="k s"><b>Approximate line:</b> hand-drawn from published route descriptions, not surveyed.</div>':''}<div class="k s">Distance ${e.src==='osm'?'measured on OpenStreetMap':e.src==='checked'?'checked against a road-distance map':'estimated'}</div>
+  ${updRow(e,link)}</div>`;}
+
 // ---------- hover tooltip for roads
 const tip=$('#tip'),mapw=$('#mapw');
-function showTip(i,ev){const e=E[i],inf=[INFO[e.a],INFO[e.b]];const grade=inf[0].alt&&inf[1].alt&&e.km?Math.abs(inf[0].alt-inf[1].alt)/(e.km*10):null;
-  tip.innerHTML=`<h4><i style="background:${col(e.line)}"></i>${esc(LINES[e.line][0])}</h4><div>${esc(nm(e.a))} – ${esc(nm(e.b))} · <b>${e.km} km</b></div>
-  <div class="k">${esc(cond(e))}</div>${GEO.approx(ekey(e))?'<div class="k" style="margin-top:4px"><b>Approximate line:</b> hand-drawn from published route descriptions, not surveyed.</div>':''}${ST[ekey(e)]?`<div style="margin-top:4px"><span class="st ${esc(ST[ekey(e)].state)}">${esc(ST[ekey(e)].state)}</span> <span class="k">${esc(ST[ekey(e)].note||'')}${ST[ekey(e)].updated?' · '+esc(ago(ST[ekey(e)].updated)):''}</span></div>`:''}
-  <div class="k">Distance ${e.src==='osm'?'measured on OpenStreetMap':e.src==='checked'?'checked against a road-distance map':'estimated'}</div>${grade!=null?`<div class="k">Average gradient ≈ ${grade.toFixed(1)}% (${inf[0].alt.toLocaleString()} m → ${inf[1].alt.toLocaleString()} m)</div>`:''}
-  <div class="chips">${VEH.map(v=>{const w=why(e,v.id);return `<span class="chip${w?' no':''}" title="${esc(w||'suitable')}">${vIcon(v)}${v.name}</span>`;}).join('')}</div>
-  ${why(e,S.veh)?`<div class="k" style="margin-top:4px">Not for ${VBY[S.veh].name.toLowerCase()}: ${esc(why(e,S.veh))}</div>`:''}`;
+const tipHead=e=>`<h4><i style="background:${col(e.line)}"></i>${esc(LINES[e.line][0])}</h4><div style="font-size:14px">${esc(nm(e.a))} – ${esc(nm(e.b))} · <b>${e.km} km</b></div>`;
+function showTip(i,ev){const e=E[i];tip.innerHTML=tipHead(e)+roadFacts(e);
   const r=mapw.getBoundingClientRect();tip.style.display='block';let x=ev.clientX-r.left+14,y=ev.clientY-r.top+14;
   if(x+tip.offsetWidth>r.width-8)x=ev.clientX-r.left-tip.offsetWidth-14;if(y+tip.offsetHeight>r.height-8)y=ev.clientY-r.top-tip.offsetHeight-14;tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(8,y)+'px';}
 function placeTip(t,ev){const r=mapw.getBoundingClientRect();tip.style.display='block';let x=ev.clientX-r.left+14,y=ev.clientY-r.top+14;
@@ -475,9 +497,8 @@ function update(){
   save();}
 function renderStat(){const box=$('#stat');const list=R.filter(e=>ST[ekey(e)]&&ST[ekey(e)].state!=='open');
   let h='';
-  if(selE!=null){const e=E[selE],s=ST[ekey(e)];
-    h+=`<div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px"><i style="width:12px;height:12px;border-radius:3px;flex:none;background:${col(e.line)}"></i>${esc(LINES[e.line][0])}</div><div style="font-weight:600;margin-top:2px">${esc(nm(e.a))} – ${esc(nm(e.b))} · ${e.km} km</div><div class="note" style="margin:2px 0 6px">${esc(cond(e))}</div>${GEO.approx(ekey(e))?'<div class="k" style="margin-top:4px"><b>Approximate line:</b> hand-drawn from published route descriptions, not surveyed.</div>':''}`;
-    h+=s?`<span class="st ${esc(s.state)}">${esc(s.state)}</span> <span class="note">${esc(s.note||'')}</span>${srcLine(s)}`:'<span class="note">No status reported for this road.</span>';
+  if(selE!=null){const e=E[selE];
+    h+=`<div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px"><i style="width:12px;height:12px;border-radius:3px;flex:none;background:${col(e.line)}"></i>${esc(LINES[e.line][0])}</div><div style="font-weight:600;margin-top:2px">${esc(nm(e.a))} – ${esc(nm(e.b))} · ${e.km} km</div>${roadFacts(e,true)}`;
   } else h+='<p class="note" style="margin:0">Click any road on the map to see its status.</p>';
   h+=list.length?`<ul class="slist">${list.map(e=>{const s=ST[ekey(e)];return `<li><button type="button" data-i="${e.i}"><span><span class="st ${esc(s.state)}">${esc(s.state)}</span> ${esc(nm(e.a))} – ${esc(nm(e.b))}</span><small>${esc(s.note||'')}${s.updated?' · '+esc(ago(s.updated)):''}</small></button></li>`;}).join('')}</ul>`:`<p class="note">${STMETA?'No closures or cautions detected'+(STMETA.updated?' (checked '+esc(ago(STMETA.updated))+')':'')+'.'+(STMETA.checks&&!STMETA.checks.news?' News reports could not be read in the last check.':'')+(STMETA.checks&&!STMETA.checks.official?' Department of Roads data could not be read in the last check.':''):'Automatic road status is not switched on yet.'} This is not a complete list; check official sources before you travel.</p>`;
   box.innerHTML=h;
