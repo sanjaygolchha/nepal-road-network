@@ -9,7 +9,7 @@ import json, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIMIT, TOP = 16, .02
-MISPLACED = {'kha', 'brh', 'rmd'}   # Khadichaur, Barhabise, Ramdi sit on the wrong road in segments.geojson (found Dec 2026)
+MISPLACED = set()   # place ids known to sit on the wrong road in segments.geojson
 TUNNELS = {'nau-ktm': (11900, 14600)}   # metres from a: Nagdhunga tunnel; the elevation data shows the hill above it
 WINDOW, SMOOTH, DEAD = 1000, 500, 15   # metres: gradient window, smoothing length, ignored wiggle in climb totals
 
