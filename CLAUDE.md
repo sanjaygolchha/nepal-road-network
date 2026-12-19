@@ -114,3 +114,11 @@ Kamala bridge opening, and the 28 `est` distances; mobile layout check; "Report 
   Phidim–Chiyobhanjyang 57 (OSM); Tamghas–Sandhikharka 42 (published); Manma–Nagma 38 (published Manma–Jumla 85; OSM 67 was a detour).
   Krishnanagar–Rajpur kept at 70 (OSM 100 detours round the unbuilt Postal section).
 - print/poster.html still embeds the older network (not re-embedded).
+
+## Road status updater (Phase 3, Dec 2026)
+- `updater/update.py` (stdlib only) runs in `.github/workflows/status.yml` every 3 h; writes `site/status.json` and `updater/state.json` (reports and links already read), then re-runs the Pages publish. Rules are constants at the top; tests: `python -m unittest discover updater`; local check: `python updater/update.py --dry-run`.
+- Official source: Department of Roads NAVIGATE portal (`navigate.dor.gov.np/api/Map_data_api/getRoadClosureMapData` and `getBridgeClosureMapData`, undocumented public JSON), matched to `segments.geojson` by position. Entries are often never ended, so overdue ones drop to caution after 24 h and are ignored after 14 days. Never republish the contact names/phones in it.
+- News: 15 RSS feeds -> keyword filter -> one Gemini call per run (`ask_ai`, free-tier models in `MODELS`, tried in order). Secret `GEMINI_API_KEY` in GitHub; without it only official closures update.
+- One outlet -> caution, two outlets -> closed, 36 h expiry; a later "reopened" clears. Dated restrictions (e.g. nightly closures for a month) show as caution between their dates, at most 35 days.
+- `status.json` is committed every run even with no road changes, so the page's "checked N hours ago" stays true and GitHub does not pause the schedule.
+- Not used: BIPAD incidents (no road information) and DHM weather (a warning is not a road status).

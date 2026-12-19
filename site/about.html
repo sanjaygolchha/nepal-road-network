@@ -36,7 +36,7 @@
   <ul>
     <li><b>Distances</b> were measured on OpenStreetMap road data for most segments, checked against a road-distance map for others, and estimated for the rest. Hover over a road to see which.</li>
     <li><b>Driving times</b> use typical average speeds for each vehicle and road type (plains or hill, trunk or district road), reduced in the monsoon. They exclude stops, loading, border formalities and traffic.</li>
-    <li><b>Road status</b> (open, caution, closed) will be detected automatically from news and official notices, with the source linked. Automated status can miss closures or report them late.</li>
+    <li><b>Road status</b> (caution, closed) is checked automatically every few hours. Closures listed by the Department of Roads are matched to the map by position. News reports are read by an AI model (Google Gemini): one news outlet gives "caution", two separate outlets give "closed". Nobody reviews the result by hand, each status links to its source, and it lapses unless it is reported again. Automated status can miss closures or report them late.</li>
     <li>There are two views. <b>Metro</b> is schematic: lines are straightened like a metro map, so positions are not to scale. <b>Map</b> shows the same roads and routes along their real shapes on a geographic map. Roads under construction are drawn dashed. OpenStreetMap does not map most of them yet, so the Fast Track and the Madan Bhandari Highway are shown with a dotted, <b>approximate</b> line hand-drawn through the towns named in published route descriptions; their real alignment will differ. A few segments without a reliable alignment are shown only on the Metro view.</li>
   </ul>
 
@@ -44,7 +44,7 @@
   <ul>
     <li>Road data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database Licence (ODbL), via the <a href="https://data.humdata.org/dataset/hotosm_npl_roads" target="_blank" rel="noopener">Humanitarian OpenStreetMap Team export for Nepal</a>.</li>
     <li>Background map: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> and © OpenMapTiles, drawn with <a href="https://maplibre.org" target="_blank" rel="noopener">MapLibre</a>.</li>
-    <li>Road conditions: Department of Roads notices and Nepali news reports, as linked on each status.</li>
+    <li>Road conditions: <a href="https://navigate.dor.gov.np" target="_blank" rel="noopener">Department of Roads NAVIGATE portal</a> and Nepali news reports, as linked on each status.</li>
     <li>Font: Overpass, from Google Fonts.</li>
   </ul>
 

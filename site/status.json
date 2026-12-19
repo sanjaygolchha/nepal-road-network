@@ -1,5 +1,9 @@
 {
-  "note": "Written automatically by the road-status updater (Phase 3). Keys are network.json segment ids 'a-b'.",
-  "updated": null,
-  "segments": {}
+ "note": "Written automatically by updater/update.py. Keys are network.json segment ids 'a-b'.",
+ "updated": "2026-12-19T04:59:44Z",
+ "checks": {
+  "official": true,
+  "news": false
+ },
+ "segments": {}
 }
