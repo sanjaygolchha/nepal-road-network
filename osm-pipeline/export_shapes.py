@@ -114,6 +114,10 @@ for k, pt in pos.items():
 log('snapped', sum(1 for v in snap.values() if v), 'of', len(snap))
 
 
+minor = {}   # segment id -> km on tertiary or smaller roads
+STRICT = {'tan-rmd', 'kha-crk'}   # keep to the highway: a tertiary short cut would otherwise win
+
+
 def route(a, b, limit, planned=False):
     """Cheapest path. Built roads use normal weights. For a planned segment, roads under
     construction / proposed are preferred and existing roads cost 3x, so the path follows
@@ -130,12 +134,13 @@ def route(a, b, limit, planned=False):
         for v, k in adj[u]:
             con = SEG[k][3]
             if con and not planned: continue
-            nd = d + SEG[k][0] * (1.0 if con else (3.0 if planned else SEG[k][1]))
+            w = SEG[k][1] * (3 if a + '-' + b in STRICT and SEG[k][1] > 1.2 else 1)
+            nd = d + SEG[k][0] * (1.0 if con else (3.0 if planned else w))
             if nd < dist.get(v, 1e18): dist[v] = nd; prev[v] = (u, k); heapq.heappush(pq, (nd, v))
     if t not in prev: return None
-    line = [t]; L = 0.0; C = 0.0; x = t
+    line = [t]; L = 0.0; C = 0.0; x = t; minor[a + '-' + b] = 0
     while x != s:
-        u, k = prev[x]; pts = SEG[k][2]; L += SEG[k][0]; C += SEG[k][0] if SEG[k][3] else 0
+        u, k = prev[x]; pts = SEG[k][2]; minor[a + '-' + b] += SEG[k][0] if SEG[k][1] > 1.2 else 0; L += SEG[k][0]; C += SEG[k][0] if SEG[k][3] else 0
         seq = pts if pts[-1] == x else pts[::-1]   # seq runs u -> x
         line.extend(reversed(seq[:-1])); x = u
     line.reverse()
@@ -203,6 +208,7 @@ for e in order:   # built roads first, so planned ones can be checked against th
                     audit.append(f"CHECK shared path: {nm} runs {len(cs & c) / len(cs):.0%} along {i} ({ln})")
             dv = deviation(r[0], snap[a], snap[b])
             if dv > 0.8 and ratio > 1.4: audit.append(f"CHECK detour: {nm} strays {dv:.1f}x off the direct line, {ratio:.1f}x longer")
+            if e['cls'] != 'R' and minor[sid] > max(2, .1 * r[1]): audit.append(f"CHECK minor roads: {nm} uses {minor[sid]:.0f} of {r[1]:.0f} km on tertiary or smaller roads")
             built[sid] = (e['line'], cs)
     if why and planned and sid in APPROX:
         rep.append(f"approximate line {nm}: hand-drawn ({why})")
