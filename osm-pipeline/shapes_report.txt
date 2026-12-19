@@ -1,4 +1,4 @@
-segments on OSM shapes: 180; hidden on Map (no reliable alignment): 20; file 582 KB
+segments on OSM shapes: 180; hidden on Map (no reliable alignment): 20; file 583 KB
 
 HIDDEN
 hidden on Map Dhunche–Syafrubesi (PL): no OSM route
@@ -23,12 +23,27 @@ hidden on Map Khandbari–Kimathanka (KO) [planned]: no OSM route
 hidden on Map Taplejung–Olangchungola (ME) [planned]: no OSM route
 
 AUDIT
+CHECK minor roads: Chandrauta–Gorusinghe (EW) uses 6 of 20 km on tertiary or smaller roads
+CHECK minor roads: Chandrapur–Lalbandi (EW) uses 9 of 36 km on tertiary or smaller roads
+CHECK minor roads: Lalbandi–Bardibas (EW) uses 9 of 49 km on tertiary or smaller roads
 CHECK shared path: Rupani–Rajbiraj (FD) runs 98% along rup-ita (EW)
 CHECK shared path: Jhulaghat–Baitadi (MH) runs 100% along bai-drc (SE)
+CHECK minor roads: Sanfebagar–Dailekh (MH) uses 22 of 143 km on tertiary or smaller roads
+CHECK minor roads: Dailekh–Jajarkot (MH) uses 21 of 127 km on tertiary or smaller roads
+CHECK minor roads: Sundarbazar–Gorkha (MH) uses 24 of 51 km on tertiary or smaller roads
+CHECK minor roads: Gorkha–Dhadingbesi (MH) uses 40 of 50 km on tertiary or smaller roads
+CHECK minor roads: Dhadingbesi–Bidur (MH) uses 27 of 46 km on tertiary or smaller roads
+CHECK minor roads: Diktel–Bhojpur (MH) uses 13 of 82 km on tertiary or smaller roads
+CHECK minor roads: Phidim–Chiyobhanjyang (MH) uses 48 of 57 km on tertiary or smaller roads
 CHECK shared path: Biratnagar–Rajbiraj (PO) runs 64% along rup-ita (EW)
+CHECK minor roads: Narayanpur–Nepalgunj (PO) uses 27 of 36 km on tertiary or smaller roads
 CHECK shared path: Itahari–Inaruwa (FD) runs 95% along rup-ita (EW)
 CHECK shared path: Burtibang–Rukumkot (FD) runs 100% along mus-bur (MH)
 CHECK shared path: Sanfebagar–Mangalsen (FD) runs 100% along sfb-dai (MH)
+CHECK minor roads: Ridi–Kusma (KG) uses 45 of 77 km on tertiary or smaller roads
+CHECK minor roads: Gorusinghe–Taulihawa (FD) uses 7 of 15 km on tertiary or smaller roads
+CHECK minor roads: Biratnagar–Rangeli (PO) uses 5 of 28 km on tertiary or smaller roads
+CHECK minor roads: Rangeli–Gauriganj (PO) uses 4 of 29 km on tertiary or smaller roads
 planned ok Malangwa–Gaur (PO): 0% on construction ways, 13% shared
 planned ok Gaur–Kalaiya (PO): 0% on construction ways, 12% shared
 planned ok Gauriganj–Bhadrapur (PO): 0% on construction ways, 1% shared
