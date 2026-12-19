@@ -60,7 +60,21 @@ button,input,select{font:inherit;color:inherit}
 .lvl input{accent-color:var(--brand2);width:110px;height:22px}
 .lvl b{font-weight:700}
 .main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0;grid-row:3}
-@media(max-width:900px){.app{display:block;height:auto}.main{display:block}}
+@media(max-width:1100px){.main{grid-template-columns:minmax(0,1fr) min(340px,44vw)}}
+.main.nopane{grid-template-columns:minmax(0,1fr)}.main.nopane .side{display:none}
+.pt{position:absolute;right:0;top:56px;z-index:3;display:flex;align-items:center;gap:8px;min-width:30px;height:44px;padding:0 8px;border:1px solid var(--rule);border-right:0;border-radius:10px 0 0 10px;background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.15);cursor:pointer;font-size:13px;font-weight:600;max-width:min(360px,60%)}
+.pt svg{width:14px;height:14px;flex:none;stroke:currentColor;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}.nopane .pt svg{transform:rotate(180deg)}
+.pt span{display:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nopane .pt span{display:block}
+.grab{display:none}
+@media(max-width:600px),(max-width:900px) and (orientation:portrait){
+ html,body{overflow:hidden}.app{height:100dvh}.bar{min-height:46px;padding:3px 10px}.pt{display:none}
+ .main,.main.nopane{--sh:44%;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) var(--sh);transition:grid-template-rows .18s ease-out}
+ .main[data-sheet=peek]{--sh:calc(56px + env(safe-area-inset-bottom))}.main[data-sheet=full]{--sh:90%}.main.drag{transition:none}
+ .main.nopane .side{display:block}.main[data-sheet=peek] .side{overflow:hidden}.main[data-sheet=peek] .side>:not(.grab){visibility:hidden}
+ .grab{display:block;position:sticky;top:0;z-index:9;width:100%;height:56px;padding:6px 14px 8px;border:0;border-bottom:1px solid var(--rule);background:var(--panel);cursor:pointer;touch-action:none;text-align:left}
+ .grab::before{content:"";display:block;width:38px;height:4px;border-radius:2px;background:var(--muted);opacity:.55;margin:0 auto 6px}
+ .grab span{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .disc{padding:3px 6px 3px 12px;font-size:12px;line-height:1.3}}
 @media(max-width:600px){.bar h1{font-size:17px}.bar h1 small{display:none}.vchip span{display:none}.vchip{padding:4px 8px}}
 </style>
 <header class="bar">
@@ -80,10 +94,10 @@ button,input,select{font:inherit;color:inherit}
   <p class="dcred">Map data © OpenStreetMap contributors<br><b>Made by Sanjay Golchha using AI</b></p>
 </nav>
 
-<div class="main">
+<div class="main" id="main" data-sheet="half">
 <style>
 .mapw{position:relative;overflow:hidden;background:var(--panel);touch-action:none;min-height:0}
-@media(max-width:900px){.mapw{height:64svh;min-height:340px}.legend-mini{display:none}}
+@media(max-width:600px),(max-width:900px) and (orientation:portrait){.legend-mini{display:none}}
 #map{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;user-select:none}
 #map.drag{cursor:grabbing}
 #map text{font-family:Overpass,sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:3.5px;stroke-linejoin:round;pointer-events:none}
@@ -104,6 +118,7 @@ button,input,select{font:inherit;color:inherit}
 .zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:4px}
 .zoom button{width:34px;height:34px;border-radius:8px;border:1px solid var(--rule);background:var(--panel);font-size:17px;font-weight:700;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15);padding:0}
 .find{position:absolute;left:10px;top:10px;right:130px;z-index:3;display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}.find>*{pointer-events:auto}.find .cb{width:min(280px,100%)}.find .cb input{min-height:38px;padding:7px 12px;font-size:15px}
+@media(max-width:600px),(max-width:900px) and (orientation:portrait){.find{right:10px}.find .cb{width:min(280px,calc(100% - 132px))}.find .lvl{padding:1px 12px}.find .lvl input{width:96px}}
 .tip{position:absolute;z-index:5;max-width:320px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;font-size:13.5px;box-shadow:0 6px 18px rgba(0,0,0,.18);pointer-events:none;display:none}
 .tip h4{margin:0 0 2px;font-size:15px;display:flex;gap:8px;align-items:center}
 .tip h4 i{width:12px;height:12px;border-radius:3px;flex:none}
@@ -121,16 +136,18 @@ button,input,select{font:inherit;color:inherit}
   <div class="vsw" id="vsw" role="group" aria-label="Map style"><button type="button" data-v="metro" aria-pressed="true">Metro</button><button type="button" data-v="geo" aria-pressed="false">Map</button></div>
   <div class="zoom" id="zoomM"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">−</button><button type="button" id="zFit" aria-label="Fit whole map" style="font-size:11px">Fit</button></div>
   <div class="legend-mini" id="hintMini">Drag to pan, scroll or pinch to zoom. Click two towns for a route; hover a road for details.</div>
+  <button type="button" class="pt" id="paneT" aria-controls="side" aria-expanded="true"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M5 2l5 5-5 5"/></svg><span></span></button>
   <div class="tip" id="tip"></div>
 </section>
 
 <style>
 .side{border-left:1px solid var(--rule);background:var(--bg);overflow-y:auto;min-height:0}
-@media(max-width:900px){.side{border-left:0;border-top:1px solid var(--rule)}
+@media(max-width:600px),(max-width:900px) and (orientation:portrait){.side{border-left:0;border-top:1px solid var(--rule);overscroll-behavior:contain}
  .sec{padding:10px 14px}.sec h2{font-size:16px}.sec summary{min-height:30px}.sec details[open]>summary{margin-bottom:6px}.sec summary .act{min-height:28px;padding:2px 10px}
  .cb label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.rt{gap:6px;grid-template-columns:minmax(0,1fr) 38px}.rt .cb input{min-height:40px;padding:7px 10px}.rt .swap{height:38px;font-size:15px}
  .res{margin-top:8px;gap:6px}.card{padding:6px 10px;border-width:1.5px}.card .v{font-size:19px}.card .v2{font-size:13px}.legs{margin-top:8px;gap:4px}.legs li{font-size:13px}.btns{margin-top:8px}.btn{min-height:38px;padding:6px 12px}.note{margin-top:6px}.warn{margin-top:6px;padding:6px 9px;font-size:12.5px}}
 .sec{padding:16px 18px;border-bottom:1px solid var(--rule)}
+@media(max-width:600px),(max-width:900px) and (orientation:portrait){#secR summary{display:none}}
 .sec h2{font-size:18px;margin:0;font-weight:800}
 .sec summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;min-height:36px}
 .sec summary::-webkit-details-marker{display:none}
@@ -182,8 +199,9 @@ button,input,select{font:inherit;color:inherit}
 .slist button{width:100%;text-align:left;border:1px solid var(--rule);background:var(--panel);border-radius:10px;padding:8px 10px;cursor:pointer;display:grid;gap:2px;font-size:14px}
 .slist small{color:var(--muted)}
 </style>
-<aside class="side">
-  <section class="sec"><details open><summary><h2 id="hR">Route</h2><button type="button" class="act" id="bReset">Reset</button></summary>
+<aside class="side" id="side" aria-label="Route planner">
+  <button type="button" class="grab" id="grab" aria-controls="side"><span>Plan a route</span></button>
+  <section class="sec" id="secR"><details open><summary><h2 id="hR">Route</h2><button type="button" class="act" id="bReset">Reset</button></summary>
     <div class="rt">
       <div class="cb"><label for="fromIn">From</label><input id="fromIn" placeholder="From" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="fromL"><ul class="cbl" id="fromL" role="listbox"></ul></div>
       <button type="button" class="swap" id="swap" aria-label="Swap From and To">⇅</button>
@@ -398,6 +416,24 @@ function nodeTip(id,ev){const n=N[id];tip.innerHTML=`<h4>${esc(n[0])}</h4>${n[5]
 map.addEventListener('pointermove',ev=>{if(ev.pointerType!=='mouse'||ptrs.size&&moved)return;const st=ev.target.closest('.stn');if(st){nodeTip(st.dataset.id,ev);return;}const h=ev.target.closest('.hit,.gp');if(h)showTip(+h.dataset.i,ev);else tip.style.display='none';});
 map.addEventListener('pointerleave',()=>tip.style.display='none');
 
+// ---------- route panel: collapsible on wide screens, a bottom sheet (peek / half / full) on phones
+const main=$('#main'),paneT=$('#paneT'),grab=$('#grab'),sheetMQ=matchMedia('(max-width:600px),(max-width:900px) and (orientation:portrait)');
+function setPane(open){main.classList.toggle('nopane',!open);paneT.setAttribute('aria-expanded',open);paneT.setAttribute('aria-label',open?'Hide route panel':'Show route panel');paneT.title=open?'Hide panel':'Show panel';try{localStorage.setItem('nrn-pane',open?'1':'0');}catch(e){}}
+paneT.onclick=()=>setPane(main.classList.contains('nopane'));
+function setSheet(v){main.dataset.sheet=v;main.style.removeProperty('--sh');grab.setAttribute('aria-expanded',v!=='peek');grab.setAttribute('aria-label',(v==='peek'?'Open':'Minimise')+' route panel');if(v==='peek')$('#side').scrollTop=0;}
+function setSum(t){paneT.querySelector('span').textContent=t;grab.querySelector('span').textContent=t;}
+{let y0=null,h0=0,dragged=false;const H=()=>main.getBoundingClientRect().height;
+ grab.addEventListener('pointerdown',ev=>{y0=ev.clientY;h0=$('#side').getBoundingClientRect().height;dragged=false;grab.setPointerCapture(ev.pointerId);});
+ grab.addEventListener('pointermove',ev=>{if(y0==null)return;const d=y0-ev.clientY;if(!dragged&&Math.abs(d)<6)return;dragged=true;main.classList.add('drag');main.style.setProperty('--sh',Math.min(Math.max(h0+d,56),H()*.9)+'px');});
+ const end=()=>{if(y0==null)return;y0=null;main.classList.remove('drag');if(dragged){const f=$('#side').getBoundingClientRect().height/H();setSheet(f<.25?'peek':f<.66?'half':'full');}};
+ grab.addEventListener('pointerup',end);grab.addEventListener('pointercancel',end);
+ grab.onclick=()=>{if(dragged){dragged=false;return;}setSheet(main.dataset.sheet==='half'?'peek':'half');};}
+for(const q of ['#fromIn','#toIn'])$(q).addEventListener('focus',()=>{if(sheetMQ.matches)setSheet('full');});
+$('#stat').addEventListener('click',ev=>{if(ev.target.closest('.slist button')&&main.dataset.sheet==='full')setSheet('half');});
+function fitRoute(){const xs=[N[S.from][1],N[S.to][1]],ys=[N[S.from][2],N[S.to][2]],r=map.getBoundingClientRect(),asp=r.height/Math.max(r.width,1);let w=Math.max(Math.max(...xs)-Math.min(...xs)+(sheetMQ.matches?130:260),sheetMQ.matches?420:700),h=w*asp;const hh=Math.max(...ys)-Math.min(...ys)+200;if(h<hh){h=hh;w=h/asp;}V={x:(xs[0]+xs[1])/2-w/2,y:(ys[0]+ys[1])/2-h/2,w,h};setV();}
+let lastFit='';
+function routeShown(){const k=S.from+'-'+S.to;if(k===lastFit)return;lastFit=k;if(sheetMQ.matches){if(main.dataset.sheet==='full')setSheet('half');if(document.activeElement)document.activeElement.blur();setTimeout(()=>{if(S.from&&S.to)fitRoute();},220);}}
+
 // ---------- update everything
 const fmtH=h=>{const H=Math.floor(h),M=Math.round((h-H)*60);return M===60?`${H+1}h 00`:`${H}h ${String(M).padStart(2,'0')}`;};
 function update(){
@@ -412,11 +448,13 @@ function update(){
   $('#fromIn').value=S.from?label(S.from):'';$('#toIn').value=S.to?label(S.to):'';
   const hl=$('#hl'),selg=$('#sel'),res=$('#res');
   selg.innerHTML=(S.from?pin(N[S.from][1],N[S.from][2],'#16a34a'):'')+(S.to?pin(N[S.to][1],N[S.to][2],'#dc2626'):'');
-  if(!S.from||!S.to){hl.innerHTML='';GEO.route(null);res.innerHTML=`<p class="note">${S.from?'Now click a second town, or choose a destination above.':'Click two towns on the map, or choose From and To above.'}</p>`;save();return;}
+  if(!S.from||!S.to){lastFit='';setSum(S.from?nm(S.from)+' → choose a destination':'Plan a route');hl.innerHTML='';GEO.route(null);res.innerHTML=`<p class="note">${S.from?'Now click a second town, or choose a destination above.':'Click two towns on the map, or choose From and To above.'}</p>`;save();return;}
   const q=route(S.from,S.to,'h',S.veh),k=route(S.from,S.to,'km',S.veh);
-  if(!q){hl.innerHTML='';GEO.route(null);res.innerHTML=`<div class="warn">No open road for a ${VBY[S.veh].name.toLowerCase()} between these places${S.mon?' in the monsoon':''}. Try a smaller vehicle${S.mon?' or the dry season':''}.</div>`;save();return;}
+  routeShown();
+  if(!q){setSum('No open road: '+nm(S.from)+' → '+nm(S.to));hl.innerHTML='';GEO.route(null);res.innerHTML=`<div class="warn">No open road for a ${VBY[S.veh].name.toLowerCase()} between these places${S.mon?' in the monsoon':''}. Try a smaller vehicle${S.mon?' or the dry season':''}.</div>`;save();return;}
   const same=q.legs.map(l=>l.e.i).join()===k.legs.map(l=>l.e.i).join();
   const act=S.focus==='k'&&!same?k:q,other=act===q?k:q;
+  setSum(`${act.km.toLocaleString()} km, ${fmtH(act.h)}: ${nm(S.from)} → ${nm(S.to)}`);
   GEO.route(act,same?null:other);
   hl.innerHTML=(!same?other.legs.map(l=>`<path d="${P(l.e.pts)}" stroke="var(--hl2)" stroke-width="${({T:9,P:5.5,R:3})[l.e.cls]+7}" stroke-dasharray="2 7" stroke-linecap="round" fill="none" opacity=".9"/>`).join(''):'')+act.legs.map(l=>`<path d="${P(l.e.pts)}" stroke="var(--hl)" stroke-width="${({T:9,P:5.5,R:3})[l.e.cls]+12}" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".85"/>`).join('');
   const g=[];for(const l of act.legs){const L=g[g.length-1];if(L&&L.line===l.e.line){L.to=l.to;L.km+=l.e.km;L.h+=hrs(l.e,S.veh);}else g.push({line:l.e.line,from:l.from,to:l.to,km:l.e.km,h:hrs(l.e,S.veh)});}
@@ -515,8 +553,10 @@ const closeMenu=()=>{drawer.hidden=scrim.hidden=true;menuB.setAttribute('aria-ex
 menuB.onclick=openMenu;$('#vchip').onclick=openMenu;$('#menuX').onclick=closeMenu;scrim.onclick=closeMenu;
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!drawer.hidden)closeMenu();});
 $('#vsw').onclick=ev=>{const b=ev.target.closest('button');if(b)GEO.show(b.dataset.v==='geo');};
+try{if(localStorage.getItem('nrn-pane')==='0')setPane(false);else setPane(true);}catch(e){setPane(true);}setSheet('half');
 layers();select(S.sel);update();renderStat();liveStatus();try{if(localStorage.getItem('nrn-view')==='geo')GEO.show(true);}catch(e){}$('#ver').textContent=NET.version;
-if(S.from&&S.to){const xs=[N[S.from][1],N[S.to][1]],ys=[N[S.from][2],N[S.to][2]],r=map.getBoundingClientRect(),asp=r.height/Math.max(r.width,1);let w=Math.max(Math.max(...xs)-Math.min(...xs)+260,700),h=w*asp;const hh=Math.max(...ys)-Math.min(...ys)+200;if(h<hh){h=hh;w=h/asp;}V={x:(xs[0]+xs[1])/2-w/2,y:(ys[0]+ys[1])/2-h/2,w,h};setV();}
+if(S.from&&S.to)fitRoute();
+else if(sheetMQ.matches){const r=map.getBoundingClientRect(),cap=Object.values(N).find(n=>n[6]&&n[6].nat)||[0,885,445],h=V0.h,w=h*r.width/Math.max(r.height,1);if(w<V0.w){V={x:cap[1]-w/2,y:V0.y,w,h};setV();}}
 }
 </script>
 </body>

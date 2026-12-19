@@ -122,3 +122,7 @@ Kamala bridge opening, and the 28 `est` distances; mobile layout check; "Report 
 - One outlet -> caution, two outlets -> closed, 36 h expiry; a later "reopened" clears. Dated restrictions (e.g. nightly closures for a month) show as caution between their dates, at most 35 days.
 - `status.json` is committed every run even with no road changes, so the page's "checked N hours ago" stays true and GitHub does not pause the schedule.
 - Not used: BIPAD incidents (no road information) and DHM weather (a warning is not a road status).
+
+## Route panel layout (Dec 2026)
+- Wide screens: tab `#paneT` on the map edge hides/shows the right pane (`.main.nopane`, remembered in localStorage `nrn-pane`); hidden, it shows the route total.
+- Phones (max-width 600, or portrait up to 900): the same pane is a bottom sheet, `#main[data-sheet=peek|half|full]`, dragged or tapped by `#grab`. Typing a town opens it full; a finished route returns it to half and fits the map.
